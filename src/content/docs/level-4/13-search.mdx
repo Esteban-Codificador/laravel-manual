@@ -1,0 +1,51 @@
+---
+title: "Full-Text Search"
+description: "Laravel Scout con MeiliSearch, Algolia y ElasticSearch"
+---
+
+# Full-Text Search
+
+## Laravel Scout
+
+```bash
+composer require laravel/scout
+composer require meilisearch/meilisearch-php
+php artisan vendor:publish --provider="Laravel\Scout\ScoutServiceProvider"
+```
+
+```php
+use Laravel\Scout\Searchable;
+
+class Post extends Model
+{
+    use Searchable;
+
+    public function toSearchableArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'body' => $this->body,
+            'author' => $this->user->name,
+        ];
+    }
+}
+
+// Buscar
+$posts = Post::search('laravel tutorial')->get();
+$posts = Post::search('laravel')->where('published', true)->paginate(15);
+
+// Indexar
+php artisan scout:import "App\Models\Post"
+```
+
+## Reto
+
+1. Implementa busqueda full-text con MeiliSearch
+2. Configura indexacion automatica con observers
+3. Agrega busqueda con filtros y paginacion en tu API
+
+## Recursos
+
+- [Documentacion: Scout](https://laravel.com/docs/scout)
+- [MeiliSearch](https://www.meilisearch.com)

@@ -1,0 +1,147 @@
+---
+title: "Git Profesional y Deployment"
+description: "Flujo de trabajo con Git, estrategias de branching, PRs y deployment básico"
+---
+
+# Git Profesional y Deployment
+
+## Flujo de Git Profesional
+
+### Estructura de Ramas
+
+```
+main (producción)
+├── develop (integración)
+│   ├── feature/user-auth
+│   ├── feature/api-posts
+│   └── feature/email-notifications
+├── hotfix/fix-login-bug
+└── release/v1.2.0
+```
+
+### Git Flow Simplificado
+
+```bash
+# Iniciar feature
+git checkout develop
+git pull origin develop
+git checkout -b feature/api-posts
+
+# Trabajar en la feature
+git add .
+git commit -m "feat(api): add posts CRUD endpoints"
+git commit -m "feat(api): add Sanctum authentication"
+git commit -m "test(api): add feature tests for posts API"
+
+# Subir y crear PR
+git push origin feature/api-posts
+# → Crear Pull Request en GitHub: feature/api-posts → develop
+
+# Después del merge, limpiar
+git checkout develop
+git pull origin develop
+git branch -d feature/api-posts
+```
+
+### Conventional Commits
+
+```
+feat(scope): nueva funcionalidad
+fix(scope): corrección de bug
+docs(scope): documentación
+test(scope): agregar o corregir tests
+refactor(scope): refactorización sin cambio funcional
+chore(scope): tareas de mantenimiento
+```
+
+### .gitignore para Laravel
+
+```gitignore
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/vendor
+.env
+.env.backup
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log
+/.fleet
+/.idea
+/.vscode
+```
+
+## Deployment Básico
+
+### Requisitos del Servidor
+
+- PHP 8.2+ con extensiones requeridas
+- Composer
+- Base de datos (MySQL/PostgreSQL)
+- Servidor web (Nginx/Apache)
+- Node.js (para compilar assets)
+
+### Script de Deploy Manual
+
+```bash
+#!/bin/bash
+# deploy.sh
+
+# Poner en mantenimiento
+php artisan down --render="errors::503"
+
+# Obtener últimos cambios
+git pull origin main
+
+# Instalar dependencias
+composer install --no-dev --optimize-autoloader
+npm install && npm run build
+
+# Migraciones
+php artisan migrate --force
+
+# Limpiar y cachear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan event:cache
+
+# Reiniciar colas
+php artisan queue:restart
+
+# Salir de mantenimiento
+php artisan up
+
+echo "Deploy completado!"
+```
+
+### Optimización para Producción
+
+```bash
+# NUNCA en producción:
+APP_DEBUG=false  # ¡Importantísimo!
+APP_ENV=production
+
+# Cachear todo
+php artisan config:cache   # Cachea config en un solo archivo
+php artisan route:cache    # Cachea rutas compiladas
+php artisan view:cache     # Pre-compila vistas Blade
+```
+
+## 🎯 Reto
+
+1. Inicializa un repositorio Git con la estructura de ramas main/develop
+2. Crea 3 features en ramas separadas con commits descriptivos
+3. Practica resolver un conflicto de merge
+4. Escribe un script de deploy básico
+5. Simula un deploy local con optimización de caché
+
+## Recursos
+
+- [Git Documentation](https://git-scm.com/doc)
+- [Documentación: Deployment](https://laravel.com/docs/deployment)
+- [Conventional Commits](https://www.conventionalcommits.org)

@@ -1,0 +1,157 @@
+---
+title: "Middleware"
+description: "Filtros de petición HTTP, autenticación, rate limiting y ciclo request-response en Laravel"
+---
+
+# Middleware
+
+Los middleware son **filtros** que interceptan las peticiones HTTP antes (o después) de que lleguen al controlador. Son el equivalente moderno de los **Hooks** de CodeIgniter, pero mucho más poderosos y organizados.
+
+## Concepto
+
+```
+Request → Middleware 1 → Middleware 2 → Controller → Response
+                                                        ↓
+         Middleware 2 ← Middleware 1 ← Response ← Controller
+```
+
+Cada middleware puede inspeccionar, modificar o rechazar la petición antes de que llegue al controlador, y también puede modificar la respuesta antes de enviarla al cliente.
+
+## Middleware Incluidos
+
+Laravel incluye middleware esenciales:
+
+| Middleware | Propósito |
+|-----------|-----------|
+| `auth` | Verificar autenticación |
+| `guest` | Solo usuarios no autenticados |
+| `verified` | Email verificado |
+| `throttle` | Rate limiting |
+| `signed` | URLs firmadas |
+
+## Crear Middleware Custom
+
+```bash
+php artisan make:middleware EnsureIsAdmin
+```
+
+```php
+// app/Http/Middleware/EnsureIsAdmin.php
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureIsAdmin
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (! $request->user()?->is_admin) {
+            abort(403, 'Acceso no autorizado.');
+        }
+
+        return $next($request);  // Continuar al siguiente middleware/controller
+    }
+}
+```
+
+### Registrar el Middleware
+
+```php
+// bootstrap/app.php (Laravel 11+)
+use App\Http\Middleware\EnsureIsAdmin;
+
+->withMiddleware(function (Middleware $middleware) {
+    $middleware->alias([
+        'admin' => EnsureIsAdmin::class,
+    ]);
+})
+```
+
+### Usar en Rutas
+
+```php
+// Individual
+Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])
+    ->middleware('admin');
+
+// En grupo
+Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
+    Route::get('/users', [AdminUserController::class, 'index']);
+    Route::get('/settings', [AdminSettingsController::class, 'index']);
+});
+```
+
+## Middleware con Parámetros
+
+```php
+class CheckRole
+{
+    public function handle(Request $request, Closure $next, string ...$roles): Response
+    {
+        if (! $request->user() || ! in_array($request->user()->role, $roles)) {
+            abort(403);
+        }
+
+        return $next($request);
+    }
+}
+
+// Uso en rutas
+Route::get('/reports', [ReportController::class, 'index'])
+    ->middleware('role:admin,manager');
+```
+
+## Middleware "After" (Post-Response)
+
+```php
+class LogResponseTime
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $start = microtime(true);
+
+        $response = $next($request);  // Ejecutar el controlador primero
+
+        $duration = microtime(true) - $start;
+        logger()->info("Request {$request->path()} took {$duration}s");
+
+        return $response;
+    }
+}
+```
+
+## 🔄 Comparación con CodeIgniter
+
+```php
+// CodeIgniter: Hooks (pre_controller)
+$hook['pre_controller'] = [
+    'class' => 'AuthCheck',
+    'function' => 'check',
+    'filename' => 'AuthCheck.php',
+    'filepath' => 'hooks'
+];
+
+// Laravel: Middleware declarativo y composable
+Route::middleware('auth')->group(function () {
+    // Rutas protegidas
+});
+```
+
+## Buenas Prácticas
+
+- Mantén cada middleware con **una sola responsabilidad**
+- Usa middleware para cross-cutting concerns: auth, logging, CORS, locale
+- No pongas lógica de negocio en middleware
+- Usa `abort()` para rechazar peticiones, no redirecciones complejas
+
+## 🎯 Reto
+
+1. Crea un middleware `EnsureEmailIsVerified` personalizado
+2. Crea un middleware que registre en log cada petición con IP y ruta
+3. Implementa un middleware con parámetros para verificar roles
+
+## Recursos
+
+- [Documentación: Middleware](https://laravel.com/docs/middleware)

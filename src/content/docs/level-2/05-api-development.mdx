@@ -1,0 +1,206 @@
+---
+title: "Desarrollo de APIs REST"
+description: "Construye APIs REST profesionales con Laravel Sanctum, Resources y manejo de errores"
+---
+
+# Desarrollo de APIs REST
+
+## Fundamentos de API en Laravel
+
+Laravel facilita la creación de APIs RESTful con rutas dedicadas, controllers de API, Resources y autenticación con Sanctum.
+
+### Rutas API
+
+```php
+// routes/api.php — Prefijo /api automático
+use App\Http\Controllers\Api\PostController;
+
+Route::apiResource('posts', PostController::class);
+
+// Rutas protegidas
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/user', fn (Request $request) => $request->user());
+    Route::apiResource('posts', PostController::class)->except(['index', 'show']);
+});
+```
+
+### API Controller
+
+```bash
+php artisan make:controller Api/PostController --api --model=Post
+```
+
+```php
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\PostResource;
+use App\Models\Post;
+use Illuminate\Http\Request;
+
+class PostController extends Controller
+{
+    public function index()
+    {
+        $posts = Post::with('user')->published()->latest()->paginate(15);
+        return PostResource::collection($posts);
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'body' => 'required|string',
+        ]);
+
+        $post = $request->user()->posts()->create($validated);
+
+        return new PostResource($post);
+    }
+
+    public function show(Post $post)
+    {
+        $post->load('user', 'comments');
+        return new PostResource($post);
+    }
+
+    public function update(Request $request, Post $post)
+    {
+        $this->authorize('update', $post);
+
+        $validated = $request->validate([
+            'title' => 'sometimes|string|max:255',
+            'body' => 'sometimes|string',
+        ]);
+
+        $post->update($validated);
+        return new PostResource($post);
+    }
+
+    public function destroy(Post $post)
+    {
+        $this->authorize('delete', $post);
+        $post->delete();
+        return response()->json(['message' => 'Post eliminado'], 200);
+    }
+}
+```
+
+## API Resources
+
+Transforman modelos Eloquent en respuestas JSON estructuradas:
+
+```bash
+php artisan make:resource PostResource
+```
+
+```php
+// app/Http/Resources/PostResource.php
+class PostResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'slug' => $this->slug,
+            'body' => $this->body,
+            'excerpt' => Str::limit($this->body, 150),
+            'published' => $this->published,
+            'author' => [
+                'id' => $this->user->id,
+                'name' => $this->user->name,
+            ],
+            'comments_count' => $this->whenCounted('comments'),
+            'created_at' => $this->created_at->toISOString(),
+            'updated_at' => $this->updated_at->toISOString(),
+        ];
+    }
+}
+```
+
+## Autenticación con Sanctum
+
+```bash
+composer require laravel/sanctum
+php artisan install:api
+```
+
+```php
+// Login endpoint
+class AuthController extends Controller
+{
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ]);
+
+        if (! Auth::attempt($credentials)) {
+            return response()->json([
+                'message' => 'Credenciales inválidas'
+            ], 401);
+        }
+
+        $user = Auth::user();
+        $token = $user->createToken('api-token')->plainTextToken;
+
+        return response()->json([
+            'user' => new UserResource($user),
+            'token' => $token,
+        ]);
+    }
+
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+        return response()->json(['message' => 'Sesión cerrada']);
+    }
+}
+```
+
+## Manejo de Errores en API
+
+```php
+// app/Exceptions/Handler.php o bootstrap/app.php
+->withExceptions(function (Exceptions $exceptions) {
+    $exceptions->shouldRenderJsonWhen(function (Request $request) {
+        return $request->is('api/*') || $request->expectsJson();
+    });
+})
+```
+
+### Códigos HTTP Importantes
+
+| Código | Significado | Uso |
+|--------|-------------|-----|
+| 200 | OK | Respuesta exitosa |
+| 201 | Created | Recurso creado |
+| 204 | No Content | Eliminación exitosa |
+| 400 | Bad Request | Petición malformada |
+| 401 | Unauthorized | No autenticado |
+| 403 | Forbidden | No autorizado |
+| 404 | Not Found | Recurso no existe |
+| 422 | Unprocessable | Validación fallida |
+| 500 | Server Error | Error interno |
+
+## Testing de API con Postman
+
+1. Configura un Environment con `base_url = http://localhost:8000/api`
+2. Haz login y guarda el token en variable
+3. Usa `Authorization: Bearer {{token}}` en las peticiones
+4. Crea una Collection con todas las rutas de tu API
+
+## 🎯 Reto
+
+1. Construye una API REST completa para Posts con Sanctum
+2. Implementa Resources con relaciones condicionales
+3. Agrega paginación a los endpoints de listado
+4. Maneja errores 404 y 422 con mensajes claros
+5. Documenta tu API en Postman con ejemplos
+
+## Recursos
+
+- [Documentación: API Resources](https://laravel.com/docs/eloquent-resources)
+- [Documentación: Sanctum](https://laravel.com/docs/sanctum)

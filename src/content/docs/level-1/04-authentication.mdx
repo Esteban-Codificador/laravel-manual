@@ -1,0 +1,206 @@
+---
+title: "Autenticación Básica"
+description: "Implementa login, registro y protección de rutas en Laravel"
+---
+
+# Autenticación Básica
+
+Laravel incluye un sistema de autenticación completo que en CodeIgniter tendrías que construir desde cero o instalar como librería externa.
+
+## Configuración Rápida con Breeze
+
+```bash
+composer require laravel/breeze --dev
+php artisan breeze:install blade
+npm install && npm run dev
+php artisan migrate
+```
+
+Esto genera automáticamente: login, registro, reset de password, verificación de email, y perfil de usuario.
+
+## Entendiendo el Sistema de Auth
+
+### El Guard
+
+Laravel usa "guards" para definir cómo se autentican los usuarios en cada petición:
+
+```php
+// config/auth.php
+'guards' => [
+    'web' => [
+        'driver' => 'session',    // Autenticación por sesión
+        'provider' => 'users',
+    ],
+    'api' => [
+        'driver' => 'sanctum',    // Autenticación por token
+    ],
+],
+```
+
+### Usar Auth en Controladores
+
+```php
+use Illuminate\Support\Facades\Auth;
+
+// Verificar si está autenticado
+if (Auth::check()) {
+    $user = Auth::user();         // Obtener usuario
+    $id = Auth::id();             // Solo el ID
+}
+
+// Helpers
+auth()->user();                    // Igual que Auth::user()
+auth()->id();                      // Igual que Auth::id()
+
+// En un Request
+public function store(Request $request)
+{
+    $user = $request->user();      // Usuario actual
+}
+```
+
+### 🔄 En CodeIgniter
+
+```php
+// CI: Sesión manual
+$this->session->userdata('user_id');
+
+// Laravel: Sistema integrado
+auth()->id();  // Seguro, tipado, con relaciones
+```
+
+## Proteger Rutas
+
+```php
+// Middleware 'auth' — requiere login
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::resource('posts', PostController::class)->except(['index', 'show']);
+});
+
+// Rutas públicas
+Route::get('/posts', [PostController::class, 'index']);
+Route::get('/posts/{post}', [PostController::class, 'show']);
+```
+
+### Directivas Blade para Auth
+
+```blade
+@auth
+    <p>Hola, {{ auth()->user()->name }}</p>
+    <form method="POST" action="{{ route('logout') }}">
+        @csrf
+        <button type="submit">Cerrar Sesión</button>
+    </form>
+@endauth
+
+@guest
+    <a href="{{ route('login') }}">Iniciar Sesión</a>
+    <a href="{{ route('register') }}">Registrarse</a>
+@endguest
+```
+
+## Login Manual (sin Breeze)
+
+Si quieres entender el proceso completo:
+
+```php
+class AuthController extends Controller
+{
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ]);
+
+        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            $request->session()->regenerate();
+            return redirect()->intended('/dashboard');
+        }
+
+        return back()->withErrors([
+            'email' => 'Las credenciales no coinciden.',
+        ])->onlyInput('email');
+    }
+
+    public function logout(Request $request)
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return redirect('/');
+    }
+}
+```
+
+📌 **`redirect()->intended()`** redirige al usuario a la URL que intentaba visitar antes del login.
+
+📌 **`session()->regenerate()`** previene ataques de session fixation.
+
+## Registro de Usuarios
+
+```php
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+
+public function register(Request $request)
+{
+    $validated = $request->validate([
+        'name' => 'required|string|max:255',
+        'email' => 'required|email|unique:users',
+        'password' => 'required|confirmed|min:8',
+    ]);
+
+    $user = User::create([
+        'name' => $validated['name'],
+        'email' => $validated['email'],
+        'password' => Hash::make($validated['password']),
+    ]);
+
+    Auth::login($user);
+
+    return redirect()->route('dashboard');
+}
+```
+
+⚠️ **Nunca almacenes passwords en texto plano.** Usa siempre `Hash::make()`. Laravel verifica automáticamente con `Hash::check()` en `Auth::attempt()`.
+
+## El Modelo User
+
+```php
+// app/Models/User.php
+class User extends Authenticatable
+{
+    use HasFactory, Notifiable;
+
+    protected $fillable = [
+        'name', 'email', 'password',
+    ];
+
+    protected $hidden = [
+        'password', 'remember_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'password' => 'hashed',  // Auto-hash en Laravel 11+
+        ];
+    }
+}
+```
+
+## 🎯 Reto Práctico
+
+1. Instala Breeze con Blade y explora el código generado
+2. Implementa login manual (sin Breeze) para entender el flujo completo
+3. Protege las rutas de creación/edición de posts con middleware `auth`
+4. Muestra contenido condicional con `@auth` / `@guest`
+5. Asegúrate de que el logout regenere la sesión correctamente
+
+## Recursos
+
+- [Documentación: Authentication](https://laravel.com/docs/authentication)
+- [Documentación: Laravel Breeze](https://laravel.com/docs/starter-kits#laravel-breeze)

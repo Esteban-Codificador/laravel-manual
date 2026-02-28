@@ -1,0 +1,235 @@
+---
+title: "Routing y Controllers"
+description: "Domina el sistema de rutas y controladores de Laravel — la base de toda aplicación"
+---
+
+# Routing y Controllers
+
+El sistema de rutas es el **punto de entrada** de toda petición en Laravel. A diferencia de CodeIgniter donde las rutas son opcionales y se infieren del controlador, en Laravel **toda ruta debe ser declarada explícitamente**.
+
+## Rutas Básicas
+
+```php
+// routes/web.php
+
+// Ruta con closure
+Route::get('/hola', function () {
+    return '¡Hola Mundo!';
+});
+
+// Ruta hacia un controlador
+Route::get('/posts', [PostController::class, 'index']);
+
+// Métodos HTTP disponibles
+Route::get('/posts', [PostController::class, 'index']);
+Route::post('/posts', [PostController::class, 'store']);
+Route::put('/posts/{post}', [PostController::class, 'update']);
+Route::patch('/posts/{post}', [PostController::class, 'update']);
+Route::delete('/posts/{post}', [PostController::class, 'destroy']);
+```
+
+### 🔄 En CodeIgniter
+
+```php
+// CI: Las rutas se infieren automáticamente
+// /users/edit/5 → UsersController::edit($id)
+
+// Laravel: Debes declarar cada ruta
+Route::get('/users/{user}/edit', [UserController::class, 'edit']);
+```
+
+## Rutas con Nombre
+
+Los nombres de ruta son **fundamentales** en Laravel. Permiten generar URLs sin hardcodear paths:
+
+```php
+// Definir nombre
+Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');
+
+// Usar en Blade
+<a href="{{ route('posts.show', $post) }}">Ver Post</a>
+
+// Usar en controlador
+return redirect()->route('posts.show', $post);
+```
+
+📌 **¿Por qué importan?** Si cambias la URL de `/posts/` a `/blog/`, solo modificas la definición de la ruta. Todas las referencias `route('posts.show')` siguen funcionando.
+
+## Parámetros de Ruta
+
+```php
+// Parámetro requerido
+Route::get('/posts/{post}', [PostController::class, 'show']);
+
+// Parámetro opcional
+Route::get('/users/{name?}', function (?string $name = 'Invitado') {
+    return "Hola, {$name}";
+});
+
+// Restricción con regex
+Route::get('/posts/{id}', [PostController::class, 'show'])
+    ->where('id', '[0-9]+');
+
+// Restricciones comunes predefinidas
+Route::get('/posts/{id}', [PostController::class, 'show'])
+    ->whereNumber('id');
+
+Route::get('/users/{name}', [UserController::class, 'show'])
+    ->whereAlpha('name');
+```
+
+## Route Model Binding
+
+Una de las features más elegantes de Laravel. Automáticamente resuelve el modelo desde el parámetro de ruta:
+
+```php
+// Sin Route Model Binding
+Route::get('/posts/{id}', function (string $id) {
+    $post = Post::findOrFail($id);  // Manual
+    return view('posts.show', compact('post'));
+});
+
+// CON Route Model Binding (implícito)
+Route::get('/posts/{post}', function (Post $post) {
+    return view('posts.show', compact('post'));
+    // Laravel automáticamente busca Post::findOrFail($post)
+    // Si no existe, retorna 404
+});
+```
+
+⚠️ **El nombre del parámetro debe coincidir con el nombre de la variable type-hinted.** `{post}` → `Post $post`.
+
+## Grupos de Rutas
+
+```php
+// Prefijo de URL
+Route::prefix('admin')->group(function () {
+    Route::get('/dashboard', [AdminController::class, 'dashboard']);
+    // URL: /admin/dashboard
+});
+
+// Middleware
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index']);
+    Route::get('/profile', [ProfileController::class, 'edit']);
+});
+
+// Prefijo + Middleware + Nombre
+Route::prefix('admin')
+    ->middleware(['auth', 'admin'])
+    ->name('admin.')
+    ->group(function () {
+        Route::get('/users', [AdminUserController::class, 'index'])
+            ->name('users.index');
+        // Nombre: admin.users.index
+        // URL: /admin/users
+    });
+```
+
+## Controllers
+
+### Crear un Controller
+
+```bash
+php artisan make:controller PostController
+```
+
+```php
+// app/Http/Controllers/PostController.php
+namespace App\Http\Controllers;
+
+use App\Models\Post;
+use Illuminate\Http\Request;
+
+class PostController extends Controller
+{
+    public function index()
+    {
+        $posts = Post::latest()->paginate(10);
+        return view('posts.index', compact('posts'));
+    }
+
+    public function show(Post $post)
+    {
+        return view('posts.show', compact('post'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|max:255',
+            'body' => 'required',
+        ]);
+
+        $post = auth()->user()->posts()->create($validated);
+
+        return redirect()
+            ->route('posts.show', $post)
+            ->with('success', 'Post creado exitosamente');
+    }
+}
+```
+
+### Resource Controllers
+
+Generan automáticamente las 7 acciones CRUD estándar:
+
+```bash
+php artisan make:controller PostController --resource
+```
+
+```php
+// Una sola línea registra las 7 rutas
+Route::resource('posts', PostController::class);
+```
+
+| Verbo | URI | Acción | Nombre |
+|-------|-----|--------|--------|
+| GET | `/posts` | index | posts.index |
+| GET | `/posts/create` | create | posts.create |
+| POST | `/posts` | store | posts.store |
+| GET | `/posts/{post}` | show | posts.show |
+| GET | `/posts/{post}/edit` | edit | posts.edit |
+| PUT/PATCH | `/posts/{post}` | update | posts.update |
+| DELETE | `/posts/{post}` | destroy | posts.destroy |
+
+```bash
+# Ver todas las rutas registradas
+php artisan route:list
+```
+
+### 🔄 En CodeIgniter
+CI no tiene resource controllers. Cada ruta CRUD debe definirse manualmente. Laravel convierte esto en una convención automática.
+
+## Redirecciones y Respuestas
+
+```php
+// Redirect simple
+return redirect('/dashboard');
+
+// Redirect a ruta nombrada
+return redirect()->route('posts.index');
+
+// Redirect con flash data
+return redirect()->route('posts.index')
+    ->with('success', 'Post creado correctamente');
+
+// Redirect back (a la página anterior)
+return back()->withErrors(['email' => 'Email inválido']);
+
+// Respuesta JSON
+return response()->json(['status' => 'ok'], 200);
+```
+
+## 🎯 Reto Práctico
+
+1. Crea un `PostController` con resource routing
+2. Define rutas agrupadas bajo el prefijo `/blog` con nombre `blog.`
+3. Implementa Route Model Binding en el método `show`
+4. Crea una ruta que acepte un parámetro opcional para filtrar por categoría
+5. Verifica tus rutas con `php artisan route:list`
+
+## Recursos
+
+- [Documentación: Routing](https://laravel.com/docs/routing)
+- [Documentación: Controllers](https://laravel.com/docs/controllers)

@@ -1,0 +1,161 @@
+---
+title: "Auth y Autorización Avanzada"
+description: "Roles, permisos, Gates, Policies y verificación de email en Laravel"
+---
+
+# Auth y Autorización Avanzada
+
+## Gates y Policies
+
+Laravel separa la **autorización** (qué puede hacer un usuario) de la **autenticación** (quién es el usuario).
+
+### Gates: Autorizaciones Simples
+
+```php
+// bootstrap/app.php o AppServiceProvider
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('update-post', function (User $user, Post $post) {
+    return $user->id === $post->user_id;
+});
+
+Gate::define('admin-access', function (User $user) {
+    return $user->is_admin;
+});
+
+// Uso en controlador
+if (Gate::allows('update-post', $post)) {
+    // Puede editar
+}
+
+Gate::authorize('update-post', $post); // Lanza 403 si falla
+
+// En Blade
+@can('update-post', $post)
+    <a href="{{ route('posts.edit', $post) }}">Editar</a>
+@endcan
+```
+
+### Policies: Autorizaciones por Modelo
+
+```bash
+php artisan make:policy PostPolicy --model=Post
+```
+
+```php
+// app/Policies/PostPolicy.php
+class PostPolicy
+{
+    public function viewAny(User $user): bool
+    {
+        return true;
+    }
+
+    public function view(?User $user, Post $post): bool
+    {
+        return $post->published || $user?->id === $post->user_id;
+    }
+
+    public function create(User $user): bool
+    {
+        return true; // Cualquier usuario autenticado
+    }
+
+    public function update(User $user, Post $post): bool
+    {
+        return $user->id === $post->user_id;
+    }
+
+    public function delete(User $user, Post $post): bool
+    {
+        return $user->id === $post->user_id || $user->is_admin;
+    }
+
+    public function restore(User $user, Post $post): bool
+    {
+        return $user->is_admin;
+    }
+}
+```
+
+```php
+// Uso en controlador
+public function edit(Post $post)
+{
+    $this->authorize('update', $post);
+    return view('posts.edit', compact('post'));
+}
+
+// O en rutas
+Route::resource('posts', PostController::class)
+    ->middleware('can:update,post');
+```
+
+## Roles y Permisos con Spatie
+
+Para sistemas complejos, el paquete `spatie/laravel-permission` es el estándar:
+
+```bash
+composer require spatie/laravel-permission
+php artisan vendor:publish --provider="Spatie\Permission\PermissionServiceProvider"
+php artisan migrate
+```
+
+```php
+use Spatie\Permission\Traits\HasRoles;
+
+class User extends Authenticatable
+{
+    use HasRoles;
+}
+
+// Crear roles y permisos
+$role = Role::create(['name' => 'editor']);
+$permission = Permission::create(['name' => 'edit posts']);
+
+$role->givePermissionTo('edit posts');
+$user->assignRole('editor');
+
+// Verificar
+$user->hasRole('editor');
+$user->can('edit posts');
+$user->hasPermissionTo('edit posts');
+
+// En Blade
+@role('admin')
+    <a href="/admin">Panel Admin</a>
+@endrole
+
+@can('edit posts')
+    <a href="{{ route('posts.edit', $post) }}">Editar</a>
+@endcan
+```
+
+## Email Verification
+
+```php
+// El modelo User debe implementar MustVerifyEmail
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+
+class User extends Authenticatable implements MustVerifyEmail
+{
+    // ...
+}
+
+// Rutas (con Breeze ya están incluidas)
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index']);
+});
+```
+
+## 🎯 Reto
+
+1. Implementa Policies para Post con todas las acciones
+2. Usa `@can` en Blade para mostrar/ocultar botones de editar/eliminar
+3. Instala spatie/laravel-permission y crea roles: admin, editor, reader
+4. Implementa verificación de email con redirección personalizada
+
+## Recursos
+
+- [Documentación: Authorization](https://laravel.com/docs/authorization)
+- [Spatie Laravel Permission](https://spatie.be/docs/laravel-permission)

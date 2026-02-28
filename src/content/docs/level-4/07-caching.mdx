@@ -1,0 +1,92 @@
+---
+title: "Caching y Performance"
+description: "Estrategias de cache para optimizar rendimiento en Laravel"
+---
+
+# Caching y Performance
+
+## Sistema de Cache de Laravel
+
+```php
+use Illuminate\Support\Facades\Cache;
+
+// Guardar en cache
+Cache::put('stats', $data, now()->addHours(1));
+
+// Obtener o calcular (patron mas comun)
+$posts = Cache::remember('popular-posts', 3600, function () {
+    return Post::withCount('comments')
+        ->orderByDesc('comments_count')
+        ->limit(10)
+        ->get();
+});
+
+// Cache forever (hasta invalidar manualmente)
+Cache::forever('settings', $settings);
+
+// Invalidar
+Cache::forget('popular-posts');
+
+// Tags (solo Redis/Memcached)
+Cache::tags(['posts'])->put('popular', $posts, 3600);
+Cache::tags(['posts'])->flush(); // Limpiar todo bajo el tag
+```
+
+## Estrategias de Cache
+
+### Cache de Queries Costosas
+
+```php
+class PostService
+{
+    public function getDashboardStats(): array
+    {
+        return Cache::remember('dashboard-stats', 300, fn () => [
+            'total_posts' => Post::count(),
+            'total_users' => User::count(),
+            'posts_today' => Post::whereDate('created_at', today())->count(),
+            'popular' => Post::withCount('comments')
+                ->orderByDesc('comments_count')
+                ->limit(5)->get(),
+        ]);
+    }
+}
+```
+
+### Invalidacion Inteligente
+
+```php
+class PostObserver
+{
+    public function saved(Post $post): void
+    {
+        Cache::forget('dashboard-stats');
+        Cache::forget("post-{$post->id}");
+        Cache::tags(['posts'])->flush();
+    }
+}
+```
+
+## Performance Tips
+
+```bash
+# Produccion: cachear todo
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan event:cache
+
+# Usar OPcache en PHP
+# Usar Redis para sessions y cache
+# Usar CDN para assets estaticos
+```
+
+## Reto
+
+1. Implementa cache en las 3 queries mas costosas de tu aplicacion
+2. Crea una estrategia de invalidacion con observers
+3. Mide la diferencia de rendimiento con/sin cache usando Debugbar
+
+## Recursos
+
+- [Documentacion: Cache](https://laravel.com/docs/cache)

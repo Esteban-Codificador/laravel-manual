@@ -1,0 +1,59 @@
+---
+title: "Routing Avanzado"
+description: "Route caching, rate limiting, invokable controllers y optimizacion de rutas"
+---
+
+# Routing Avanzado
+
+## Route Caching
+
+```bash
+php artisan route:cache    # Cachear rutas (produccion)
+php artisan route:clear    # Limpiar cache
+```
+
+Las closures NO son cacheables. Usa siempre controllers.
+
+## Rate Limiting
+
+```php
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Support\Facades\RateLimiter;
+
+RateLimiter::for('api', function (Request $request) {
+    return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+});
+
+RateLimiter::for('login', function (Request $request) {
+    return Limit::perMinute(5)->by($request->ip())
+        ->response(fn () => response()->json(['message' => 'Demasiados intentos'], 429));
+});
+```
+
+## Invokable Controllers
+
+```bash
+php artisan make:controller ShowDashboardController --invokable
+```
+
+```php
+class ShowDashboardController extends Controller
+{
+    public function __invoke(Request $request)
+    {
+        return view('dashboard', ['stats' => $this->getStats($request->user())]);
+    }
+}
+
+Route::get('/dashboard', ShowDashboardController::class);
+```
+
+## Reto
+
+1. Implementa rate limiting diferenciado para API publica vs autenticada
+2. Convierte un controller con un solo metodo a invokable
+3. Cachea las rutas y mide la diferencia de rendimiento
+
+## Recursos
+
+- [Documentacion: Routing](https://laravel.com/docs/routing)

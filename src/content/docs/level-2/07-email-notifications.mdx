@@ -1,0 +1,93 @@
+---
+title: "Email y Notificaciones"
+description: "Mailables, sistema de notificaciones multi-canal y drivers de email"
+---
+
+# Email y Notificaciones
+
+## Crear un Mailable
+
+```bash
+php artisan make:mail WelcomeEmail --markdown=emails.welcome
+```
+
+```php
+class WelcomeEmail extends Mailable
+{
+    use Queueable, SerializesModels;
+
+    public function __construct(public readonly User $user) {}
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(subject: 'Bienvenido a nuestra plataforma');
+    }
+
+    public function content(): Content
+    {
+        return new Content(
+            markdown: 'emails.welcome',
+            with: ['loginUrl' => route('login')],
+        );
+    }
+}
+
+// Enviar
+Mail::to($user)->send(new WelcomeEmail($user));
+Mail::to($user)->queue(new WelcomeEmail($user)); // Asincrono
+```
+
+## Sistema de Notificaciones
+
+```bash
+php artisan make:notification PostPublished
+```
+
+```php
+class PostPublished extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(public readonly Post $post) {}
+
+    public function via(object $notifiable): array
+    {
+        return ['mail', 'database'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject('Nuevo post publicado')
+            ->line("Se publico: {$this->post->title}")
+            ->action('Ver Post', route('posts.show', $this->post));
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        return [
+            'post_id' => $this->post->id,
+            'title' => $this->post->title,
+        ];
+    }
+}
+
+// Enviar
+$user->notify(new PostPublished($post));
+
+// Leer notificaciones
+$user->unreadNotifications;
+$user->unreadNotifications->markAsRead();
+```
+
+## Reto
+
+1. Crea un Mailable de bienvenida con template Markdown
+2. Implementa notificacion por mail y database cuando se publica un post
+3. Crea una vista para que el usuario vea sus notificaciones
+4. Configura Mailtrap para desarrollo
+
+## Recursos
+
+- [Documentacion: Mail](https://laravel.com/docs/mail)
+- [Documentacion: Notifications](https://laravel.com/docs/notifications)

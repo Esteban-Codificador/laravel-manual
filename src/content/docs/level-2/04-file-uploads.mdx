@@ -1,0 +1,152 @@
+---
+title: "File Uploads Avanzado"
+description: "Almacenamiento local y cloud, procesamiento de imágenes y gestión profesional de archivos"
+---
+
+# File Uploads Avanzado
+
+## Filesystem de Laravel
+
+Laravel abstrae el almacenamiento con drivers intercambiables:
+
+```php
+// config/filesystems.php
+'disks' => [
+    'local' => [
+        'driver' => 'local',
+        'root' => storage_path('app'),
+    ],
+    'public' => [
+        'driver' => 'local',
+        'root' => storage_path('app/public'),
+        'url' => env('APP_URL').'/storage',
+        'visibility' => 'public',
+    ],
+    's3' => [
+        'driver' => 's3',
+        'key' => env('AWS_ACCESS_KEY_ID'),
+        'secret' => env('AWS_SECRET_ACCESS_KEY'),
+        'region' => env('AWS_DEFAULT_REGION'),
+        'bucket' => env('AWS_BUCKET'),
+    ],
+],
+```
+
+## Subida Profesional de Archivos
+
+```php
+public function store(Request $request)
+{
+    $request->validate([
+        'document' => 'required|file|mimes:pdf,doc,docx|max:10240',
+        'avatar' => 'nullable|image|dimensions:min_width=100,min_height=100|max:2048',
+        'photos' => 'nullable|array|max:5',
+        'photos.*' => 'image|max:2048',
+    ]);
+
+    // Subir archivo único
+    if ($request->hasFile('document')) {
+        $path = $request->file('document')->store('documents', 'public');
+    }
+
+    // Subir con nombre personalizado
+    $filename = time() . '_' . $request->file('avatar')->getClientOriginalName();
+    $path = $request->file('avatar')->storeAs('avatars', $filename, 'public');
+
+    // Subir múltiples archivos
+    if ($request->hasFile('photos')) {
+        foreach ($request->file('photos') as $photo) {
+            $paths[] = $photo->store('photos', 'public');
+        }
+    }
+}
+```
+
+## Procesamiento de Imágenes con Intervention Image
+
+```bash
+composer require intervention/image-laravel
+```
+
+```php
+use Intervention\Image\Laravel\Facades\Image;
+
+public function storeAvatar(Request $request)
+{
+    $request->validate(['avatar' => 'required|image|max:5120']);
+
+    $image = Image::read($request->file('avatar'));
+
+    // Redimensionar manteniendo aspect ratio
+    $image->scale(width: 300);
+
+    // Guardar
+    $path = 'avatars/' . uniqid() . '.jpg';
+    $image->toJpeg(80)->save(storage_path("app/public/{$path}"));
+
+    auth()->user()->update(['avatar' => $path]);
+
+    return back()->with('success', 'Avatar actualizado.');
+}
+```
+
+## Eliminar Archivos
+
+```php
+use Illuminate\Support\Facades\Storage;
+
+// Eliminar del disco público
+Storage::disk('public')->delete($post->image);
+
+// Verificar si existe
+if (Storage::disk('public')->exists($post->image)) {
+    Storage::disk('public')->delete($post->image);
+}
+```
+
+## Spatie Media Library
+
+Para gestión avanzada de media:
+
+```bash
+composer require spatie/laravel-medialibrary
+php artisan vendor:publish --provider="Spatie\MediaLibrary\MediaLibraryServiceProvider" --tag="medialibrary-migrations"
+php artisan migrate
+```
+
+```php
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+
+class Post extends Model implements HasMedia
+{
+    use InteractsWithMedia;
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('images')
+             ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp']);
+
+        $this->addMediaCollection('featured')
+             ->singleFile();
+    }
+}
+
+// Uso
+$post->addMediaFromRequest('image')->toMediaCollection('featured');
+$post->getFirstMediaUrl('featured');
+$post->clearMediaCollection('featured');
+```
+
+## 🎯 Reto
+
+1. Implementa subida de avatar con redimensionamiento automático
+2. Implementa galería de imágenes con subida múltiple
+3. Agrega validación de dimensiones mínimas para imágenes
+4. Implementa eliminación de archivos al eliminar el modelo
+
+## Recursos
+
+- [Documentación: File Storage](https://laravel.com/docs/filesystem)
+- [Intervention Image](https://image.intervention.io)
+- [Spatie Media Library](https://spatie.be/docs/laravel-medialibrary)

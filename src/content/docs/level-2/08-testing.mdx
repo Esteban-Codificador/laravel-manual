@@ -1,0 +1,235 @@
+---
+title: "Testing Fundamentos"
+description: "PHPUnit, PEST, testing de features, testing de base de datos y mentalidad TDD"
+---
+
+# Testing Fundamentos
+
+## ¿Por qué Testing?
+
+El testing automatizado te permite verificar que tu código funciona correctamente **de forma repetible**. Es la diferencia entre "creo que funciona" y "sé que funciona".
+
+### 🔄 En CodeIgniter
+CI no incluye herramientas de testing integradas. En Laravel, testing es ciudadano de primera clase.
+
+## Tipos de Tests en Laravel
+
+| Tipo | Qué prueba | Ubicación |
+|------|-----------|-----------|
+| **Unit** | Clase/método aislado | `tests/Unit/` |
+| **Feature** | Funcionalidad completa (HTTP) | `tests/Feature/` |
+
+## PHPUnit: Feature Tests
+
+```bash
+php artisan test
+php artisan test --filter=PostTest
+```
+
+```php
+// tests/Feature/PostTest.php
+namespace Tests\Feature;
+
+use App\Models\Post;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PostTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_user_can_view_posts_list(): void
+    {
+        Post::factory()->count(3)->create();
+
+        $response = $this->get('/posts');
+
+        $response->assertStatus(200);
+        $response->assertViewHas('posts');
+    }
+
+    public function test_user_can_create_post(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/posts', [
+            'title' => 'Mi post de prueba',
+            'body' => 'Contenido del post de prueba con suficientes caracteres.',
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('posts', [
+            'title' => 'Mi post de prueba',
+            'user_id' => $user->id,
+        ]);
+    }
+
+    public function test_guest_cannot_create_post(): void
+    {
+        $response = $this->post('/posts', [
+            'title' => 'Post de invitado',
+            'body' => 'Esto no debería funcionar.',
+        ]);
+
+        $response->assertRedirect('/login');
+    }
+
+    public function test_post_requires_title(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/posts', [
+            'body' => 'Solo cuerpo, sin título.',
+        ]);
+
+        $response->assertSessionHasErrors('title');
+    }
+
+    public function test_user_cannot_edit_others_post(): void
+    {
+        $author = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $post = Post::factory()->for($author)->create();
+
+        $response = $this->actingAs($otherUser)
+            ->put("/posts/{$post->id}", ['title' => 'Hackeado']);
+
+        $response->assertForbidden();
+    }
+}
+```
+
+## PEST: Sintaxis Moderna
+
+PEST ofrece una sintaxis más limpia y expresiva:
+
+```php
+// tests/Feature/PostTest.php (PEST)
+use App\Models\Post;
+use App\Models\User;
+
+uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+test('users can view posts list', function () {
+    Post::factory()->count(3)->create();
+
+    $this->get('/posts')
+        ->assertStatus(200)
+        ->assertViewHas('posts');
+});
+
+test('authenticated user can create post', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->post('/posts', [
+            'title' => 'Post de prueba',
+            'body' => 'Contenido suficientemente largo para pasar validación.',
+        ])
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('posts', ['title' => 'Post de prueba']);
+});
+
+test('guest cannot create post', function () {
+    $this->post('/posts', [
+        'title' => 'No autorizado',
+        'body' => 'Contenido.',
+    ])->assertRedirect('/login');
+});
+
+test('post title is required', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->post('/posts', ['body' => 'Sin título'])
+        ->assertSessionHasErrors('title');
+});
+```
+
+## Database Testing
+
+```php
+// RefreshDatabase — migra y rollback por cada test
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+// Assertions de BD
+$this->assertDatabaseHas('posts', ['title' => 'Mi Post']);
+$this->assertDatabaseMissing('posts', ['title' => 'Eliminado']);
+$this->assertDatabaseCount('posts', 5);
+$this->assertSoftDeleted('posts', ['id' => $post->id]);
+```
+
+## API Testing
+
+```php
+test('api returns posts as json', function () {
+    Post::factory()->count(3)->published()->create();
+
+    $this->getJson('/api/posts')
+        ->assertOk()
+        ->assertJsonCount(3, 'data')
+        ->assertJsonStructure([
+            'data' => [['id', 'title', 'slug', 'author']],
+        ]);
+});
+
+test('api requires authentication to create post', function () {
+    $this->postJson('/api/posts', ['title' => 'Test'])
+        ->assertUnauthorized();
+});
+
+test('api creates post with valid token', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user, 'sanctum')
+        ->postJson('/api/posts', [
+            'title' => 'API Post',
+            'body' => 'Creado via API con autenticación Sanctum.',
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.title', 'API Post');
+});
+```
+
+## TDD Básico: Ciclo Red-Green-Refactor
+
+1. **Red**: Escribe un test que falle
+2. **Green**: Escribe el código mínimo para que pase
+3. **Refactor**: Mejora el código sin romper el test
+
+```php
+// Paso 1: RED — Test que falla
+test('post slug is generated automatically', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post('/posts', [
+        'title' => 'Mi Primer Post en Laravel',
+        'body' => 'Contenido del post.',
+    ]);
+
+    $this->assertDatabaseHas('posts', [
+        'slug' => 'mi-primer-post-en-laravel',
+    ]);
+});
+
+// Paso 2: GREEN — Implementar en el controller
+// $validated['slug'] = Str::slug($validated['title']);
+
+// Paso 3: REFACTOR — Mover a un mutator o observer
+```
+
+## 🎯 Reto
+
+1. Escribe tests para todas las rutas del CRUD de posts
+2. Prueba que un usuario no puede editar posts de otro usuario
+3. Prueba los endpoints de tu API con autenticación
+4. Practica el ciclo TDD: escribe el test primero, luego el código
+5. Logra al menos 80% de cobertura en tus controllers
+
+## Recursos
+
+- [Documentación: Testing](https://laravel.com/docs/testing)
+- [Documentación: Database Testing](https://laravel.com/docs/database-testing)
+- [PEST PHP](https://pestphp.com)

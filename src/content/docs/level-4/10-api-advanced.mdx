@@ -1,0 +1,63 @@
+---
+title: "API Avanzado"
+description: "Versionado, documentacion con OpenAPI/Swagger, upload via API y OAuth"
+---
+
+# API Avanzado
+
+## Versionado de API
+
+```php
+// routes/api.php
+Route::prefix('v1')->group(function () {
+    Route::apiResource('posts', Api\V1\PostController::class);
+});
+
+Route::prefix('v2')->group(function () {
+    Route::apiResource('posts', Api\V2\PostController::class);
+});
+```
+
+## Documentacion con Scribe
+
+```bash
+composer require knuckleswtf/scribe
+php artisan vendor:publish --tag=scribe-config
+php artisan scribe:generate
+```
+
+```php
+/**
+ * Listar todos los posts
+ *
+ * @queryParam page integer Numero de pagina. Example: 1
+ * @queryParam per_page integer Resultados por pagina. Example: 15
+ * @queryParam search string Buscar por titulo. Example: laravel
+ *
+ * @response 200 scenario="success" {
+ *   "data": [{"id": 1, "title": "Mi Post", "slug": "mi-post"}],
+ *   "meta": {"current_page": 1, "total": 50}
+ * }
+ */
+public function index(Request $request) { ... }
+```
+
+## OAuth con Passport
+
+```bash
+composer require laravel/passport
+php artisan passport:install
+```
+
+Para APIs que necesitan OAuth2 completo (third-party access, scopes).
+
+## Reto
+
+1. Implementa versionado v1/v2 con cambios en la estructura de respuesta
+2. Genera documentacion automatica con Scribe
+3. Implementa upload de archivos via API con validacion
+
+## Recursos
+
+- [Documentacion: Passport](https://laravel.com/docs/passport)
+- [Scribe Documentation](https://scribe.knuckles.wtf)

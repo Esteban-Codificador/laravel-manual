@@ -1,0 +1,245 @@
+---
+title: "Blade Templates"
+description: "Motor de plantillas Blade — layouts, componentes, directivas y buenas prácticas"
+---
+
+# Blade Templates
+
+Blade es el motor de plantillas de Laravel. A diferencia de usar PHP puro en las vistas (como en CodeIgniter), Blade ofrece una sintaxis limpia con herencia de layouts, componentes reutilizables y directivas poderosas.
+
+## Sintaxis Básica
+
+```blade
+{{-- Mostrar datos (escapado automáticamente contra XSS) --}}
+<h1>{{ $post->title }}</h1>
+
+{{-- Datos sin escapar (¡cuidado!) --}}
+{!! $post->html_content !!}
+
+{{-- Comentarios Blade (no aparecen en HTML) --}}
+{{-- Este comentario no se renderiza --}}
+```
+
+### 🔄 En CodeIgniter
+
+```php
+// CI: PHP puro en vistas
+<h1><?= htmlspecialchars($post->title) ?></h1>
+
+// Laravel Blade: Escapado automático
+<h1>{{ $post->title }}</h1>
+```
+
+## Estructuras de Control
+
+```blade
+{{-- Condicionales --}}
+@if($posts->count() > 0)
+    <p>Hay {{ $posts->count() }} posts</p>
+@elseif($showEmpty)
+    <p>No hay posts, pero se permite mostrar vacío</p>
+@else
+    <p>No hay posts disponibles</p>
+@endif
+
+{{-- Auth checks --}}
+@auth
+    <p>Bienvenido, {{ auth()->user()->name }}</p>
+@endauth
+
+@guest
+    <a href="{{ route('login') }}">Iniciar Sesión</a>
+@endguest
+
+{{-- Loops --}}
+@foreach($posts as $post)
+    <article>
+        <h2>{{ $post->title }}</h2>
+        <p>{{ $post->excerpt }}</p>
+    </article>
+@endforeach
+
+{{-- Loop vacío --}}
+@forelse($posts as $post)
+    <article>{{ $post->title }}</article>
+@empty
+    <p>No hay posts para mostrar.</p>
+@endforelse
+
+{{-- Variable $loop --}}
+@foreach($items as $item)
+    @if($loop->first) <strong> @endif
+    {{ $item->name }}
+    @if($loop->first) </strong> @endif
+    @unless($loop->last), @endunless
+@endforeach
+```
+
+## Layouts con Blade Components
+
+El enfoque moderno de Laravel para layouts usa **componentes Blade**:
+
+```blade
+{{-- resources/views/components/layout.blade.php --}}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ $title ?? 'Mi Blog' }}</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body>
+    <nav>
+        <a href="{{ route('posts.index') }}">Blog</a>
+        @auth
+            <a href="{{ route('dashboard') }}">Dashboard</a>
+        @endauth
+    </nav>
+
+    <main>
+        {{ $slot }}
+    </main>
+
+    <footer>
+        <p>&copy; {{ date('Y') }} Mi Blog</p>
+    </footer>
+</body>
+</html>
+```
+
+```blade
+{{-- resources/views/posts/index.blade.php --}}
+<x-layout title="Blog">
+    <h1>Últimos Posts</h1>
+
+    @forelse($posts as $post)
+        <article>
+            <h2>
+                <a href="{{ route('posts.show', $post) }}">
+                    {{ $post->title }}
+                </a>
+            </h2>
+            <p>{{ Str::limit($post->body, 150) }}</p>
+            <small>Por {{ $post->user->name }} — {{ $post->created_at->diffForHumans() }}</small>
+        </article>
+    @empty
+        <p>Aún no hay posts publicados.</p>
+    @endforelse
+
+    {{ $posts->links() }}
+</x-layout>
+```
+
+## Componentes Blade
+
+### Componentes Anónimos
+
+```blade
+{{-- resources/views/components/alert.blade.php --}}
+@props(['type' => 'info', 'message'])
+
+<div class="alert alert-{{ $type }}">
+    {{ $message }}
+</div>
+
+{{-- Uso --}}
+<x-alert type="success" message="Post creado correctamente" />
+<x-alert type="error" :message="$errorMessage" />
+```
+
+### Componentes con Clase
+
+```bash
+php artisan make:component Alert
+```
+
+```php
+// app/View/Components/Alert.php
+class Alert extends Component
+{
+    public function __construct(
+        public string $type = 'info',
+        public string $message = ''
+    ) {}
+
+    public function render(): View
+    {
+        return view('components.alert');
+    }
+}
+```
+
+## Include de Parciales
+
+```blade
+{{-- Incluir un parcial --}}
+@include('partials.post-card', ['post' => $post])
+
+{{-- Incluir si existe --}}
+@includeIf('partials.sidebar')
+
+{{-- Incluir con condicional --}}
+@includeWhen($post->hasComments(), 'partials.comments', ['post' => $post])
+```
+
+## Directivas Útiles
+
+```blade
+{{-- CSRF Token (obligatorio en formularios POST) --}}
+<form method="POST" action="{{ route('posts.store') }}">
+    @csrf
+
+    {{-- Method spoofing para PUT/DELETE --}}
+    @method('PUT')
+
+    <input type="text" name="title" value="{{ old('title') }}">
+
+    {{-- Mostrar errores de validación --}}
+    @error('title')
+        <span class="error">{{ $message }}</span>
+    @enderror
+
+    <button type="submit">Guardar</button>
+</form>
+
+{{-- Verificar errores --}}
+@if($errors->any())
+    <div class="alert alert-danger">
+        <ul>
+            @foreach($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+```
+
+## Vite: Assets Modernos
+
+Laravel usa **Vite** para compilar CSS y JavaScript:
+
+```blade
+{{-- En tu layout principal --}}
+@vite(['resources/css/app.css', 'resources/js/app.js'])
+```
+
+```bash
+# Desarrollo (con hot reload)
+npm run dev
+
+# Producción
+npm run build
+```
+
+## 🎯 Reto Práctico
+
+1. Crea un layout principal usando componentes Blade
+2. Crea un componente `<x-post-card>` que reciba un post como prop
+3. Crea una vista `posts.index` que itere sobre posts con `@forelse`
+4. Implementa un formulario con `@csrf`, `@error` y `old()`
+5. Incluye paginación con `{{ $posts->links() }}`
+
+## Recursos
+
+- [Documentación: Blade Templates](https://laravel.com/docs/blade)
+- [Documentación: Blade Components](https://laravel.com/docs/blade#components)

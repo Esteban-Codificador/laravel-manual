@@ -1,0 +1,136 @@
+---
+title: "Refactoring y Mantenibilidad"
+description: "Detectar code smells, reducir deuda tecnica y refactorizar sin romper funcionalidad"
+---
+
+# Refactoring y Mantenibilidad
+
+## Code Smells Comunes en Laravel
+
+### Fat Controllers
+```php
+// ANTES: Todo en el controlador
+public function store(Request $request) {
+    $validated = $request->validate([...]);
+    $order = Order::create($validated);
+    // 50 lineas mas de logica de negocio, emails, cache...
+}
+
+// DESPUES: Controller delgado
+public function store(StoreOrderRequest $request, OrderService $service)
+{
+    $order = $service->placeOrder($request->validated());
+    return redirect()->route('orders.show', $order)->with('success', 'Orden creada');
+}
+```
+
+### Queries en Vistas
+```blade
+{{-- MAL --}}
+@foreach(User::where('active', true)->get() as $user)
+    {{ $user->name }}
+@endforeach
+
+{{-- BIEN: datos desde el controller --}}
+@foreach($activeUsers as $user)
+    {{ $user->name }}
+@endforeach
+```
+
+### Condicionales Anidados
+```php
+// ANTES
+if ($user->isAdmin()) {
+    if ($order->isPending()) {
+        if ($order->total > 1000) {
+            // procesar...
+        }
+    }
+}
+
+// DESPUES: Early returns (Guard Clauses)
+if (! $user->isAdmin()) return;
+if (! $order->isPending()) return;
+if ($order->total <= 1000) return;
+// procesar...
+```
+
+## Tecnicas de Refactoring
+
+### Extract Method
+Divide metodos largos en piezas con nombres descriptivos.
+
+### Extract Class
+Cuando un metodo crece demasiado, probablemente necesita su propia clase (Service, Action, etc.).
+
+### Replace Conditional with Polymorphism
+```php
+// ANTES
+public function calculateDiscount(Order $order): float
+{
+    return match($order->customer_type) {
+        'vip' => $order->total * 0.20,
+        'regular' => $order->total * 0.10,
+        'new' => $order->total * 0.05,
+    };
+}
+
+// DESPUES: Strategy Pattern
+interface DiscountStrategy {
+    public function calculate(Order $order): float;
+}
+
+class VipDiscount implements DiscountStrategy {
+    public function calculate(Order $order): float {
+        return $order->total * 0.20;
+    }
+}
+```
+
+### Rename for Clarity
+```php
+// ANTES
+$d = $order->getD();
+$res = $this->proc($d);
+
+// DESPUES
+$discount = $order->getDiscount();
+$result = $this->processPayment($discount);
+```
+
+## Herramientas de Calidad
+
+```bash
+# Laravel Pint — Code Style Fixer
+composer require laravel/pint --dev
+./vendor/bin/pint
+
+# PHPStan / Larastan — Analisis Estatico
+composer require larastan/larastan --dev
+./vendor/bin/phpstan analyse
+
+# PHP Insights
+composer require nunomaduro/phpinsights --dev
+php artisan insights
+```
+
+## Reglas de Oro
+
+1. No refactorices sin tests que cubran el codigo actual
+2. Haz cambios pequenos — un refactor a la vez
+3. Ejecuta tests despues de cada cambio
+4. Si no puedes explicar que hace un metodo en una oracion, es demasiado complejo
+5. El mejor codigo es el que se lee como prosa
+
+## Reto
+
+1. Identifica 5 code smells en tu proyecto del Level 4
+2. Refactoriza un fat controller usando Services y Form Requests
+3. Configura Pint, Larastan y PHP Insights en tu proyecto
+4. Logra 0 errores en PHPStan level 5
+
+## Recursos
+
+- [Refactoring Guru](https://refactoring.guru)
+- [Larastan](https://github.com/larastan/larastan)
+- [Laravel Pint](https://laravel.com/docs/pint)

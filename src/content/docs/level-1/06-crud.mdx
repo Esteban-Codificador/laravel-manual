@@ -1,0 +1,290 @@
+---
+title: "CRUD Completo Profesional"
+description: "Construye un CRUD completo con validación, archivos, paginación y buenas prácticas"
+---
+
+# CRUD Completo Profesional
+
+Ahora que conoces los fundamentos, vamos a integrar todo en un CRUD completo y profesional.
+
+## Resource Controller Completo
+
+```bash
+php artisan make:controller PostController --resource --model=Post
+```
+
+```php
+namespace App\Http\Controllers;
+
+use App\Models\Post;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
+
+class PostController extends Controller
+{
+    public function index()
+    {
+        $posts = Post::with('user')
+            ->latest()
+            ->paginate(10);
+
+        return view('posts.index', compact('posts'));
+    }
+
+    public function create()
+    {
+        return view('posts.create');
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'body' => 'required|string|min:10',
+            'image' => 'nullable|image|mimes:jpg,png,webp|max:2048',
+        ]);
+
+        $validated['slug'] = Str::slug($validated['title']);
+        $validated['user_id'] = auth()->id();
+
+        if ($request->hasFile('image')) {
+            $validated['image'] = $request->file('image')
+                ->store('posts', 'public');
+        }
+
+        $post = Post::create($validated);
+
+        return redirect()
+            ->route('posts.show', $post)
+            ->with('success', 'Post creado exitosamente.');
+    }
+
+    public function show(Post $post)
+    {
+        return view('posts.show', compact('post'));
+    }
+
+    public function edit(Post $post)
+    {
+        // Verificar que el usuario es el dueño
+        $this->authorize('update', $post);
+
+        return view('posts.edit', compact('post'));
+    }
+
+    public function update(Request $request, Post $post)
+    {
+        $this->authorize('update', $post);
+
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'body' => 'required|string|min:10',
+            'image' => 'nullable|image|mimes:jpg,png,webp|max:2048',
+        ]);
+
+        if ($request->hasFile('image')) {
+            // Eliminar imagen anterior
+            if ($post->image) {
+                Storage::disk('public')->delete($post->image);
+            }
+            $validated['image'] = $request->file('image')
+                ->store('posts', 'public');
+        }
+
+        $validated['slug'] = Str::slug($validated['title']);
+        $post->update($validated);
+
+        return redirect()
+            ->route('posts.show', $post)
+            ->with('success', 'Post actualizado.');
+    }
+
+    public function destroy(Post $post)
+    {
+        $this->authorize('delete', $post);
+
+        if ($post->image) {
+            Storage::disk('public')->delete($post->image);
+        }
+
+        $post->delete();
+
+        return redirect()
+            ->route('posts.index')
+            ->with('success', 'Post eliminado.');
+    }
+}
+```
+
+## Validación
+
+Laravel ofrece validación poderosa directamente en el controlador o usando Form Requests:
+
+### Validación en Controlador
+
+```php
+$validated = $request->validate([
+    'title' => 'required|string|max:255',
+    'email' => 'required|email|unique:users,email',
+    'body' => 'required|min:10',
+    'category_id' => 'required|exists:categories,id',
+    'tags' => 'nullable|array',
+    'tags.*' => 'exists:tags,id',
+    'image' => 'nullable|image|max:2048',
+]);
+```
+
+### Form Request (Recomendado para Controllers Limpios)
+
+```bash
+php artisan make:request StorePostRequest
+```
+
+```php
+// app/Http/Requests/StorePostRequest.php
+class StorePostRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true; // O lógica de autorización
+    }
+
+    public function rules(): array
+    {
+        return [
+            'title' => 'required|string|max:255',
+            'body' => 'required|string|min:10',
+            'image' => 'nullable|image|max:2048',
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'title.required' => 'El título es obligatorio.',
+            'body.min' => 'El contenido debe tener al menos 10 caracteres.',
+        ];
+    }
+}
+
+// En el controlador — limpio y desacoplado
+public function store(StorePostRequest $request)
+{
+    $validated = $request->validated();
+    // ... crear post
+}
+```
+
+### Mostrar Errores en Blade
+
+```blade
+<form method="POST" action="{{ route('posts.store') }}" enctype="multipart/form-data">
+    @csrf
+
+    <div>
+        <label for="title">Título</label>
+        <input type="text" name="title" id="title"
+               value="{{ old('title') }}"
+               class="@error('title') border-red-500 @enderror">
+        @error('title')
+            <p class="text-red-500 text-sm">{{ $message }}</p>
+        @enderror
+    </div>
+
+    <div>
+        <label for="body">Contenido</label>
+        <textarea name="body" id="body">{{ old('body') }}</textarea>
+        @error('body')
+            <p class="text-red-500 text-sm">{{ $message }}</p>
+        @enderror
+    </div>
+
+    <div>
+        <label for="image">Imagen</label>
+        <input type="file" name="image" id="image" accept="image/*">
+        @error('image')
+            <p class="text-red-500 text-sm">{{ $message }}</p>
+        @enderror
+    </div>
+
+    <button type="submit">Publicar</button>
+</form>
+```
+
+## Subida de Archivos
+
+```php
+// Configurar storage link (una sola vez)
+// php artisan storage:link
+
+// Subir archivo
+$path = $request->file('image')->store('posts', 'public');
+// Resultado: "posts/abc123.jpg"
+
+// Mostrar en Blade
+<img src="{{ Storage::url($post->image) }}" alt="{{ $post->title }}">
+
+// Eliminar
+Storage::disk('public')->delete($post->image);
+```
+
+### 🔄 En CodeIgniter
+
+```php
+// CI: Configuración manual de uploads
+$config['upload_path'] = './uploads/';
+$config['allowed_types'] = 'gif|jpg|png';
+$this->load->library('upload', $config);
+$this->upload->do_upload('image');
+
+// Laravel: Una línea
+$path = $request->file('image')->store('posts', 'public');
+```
+
+## Flash Messages
+
+```php
+// En controlador
+return redirect()->route('posts.index')
+    ->with('success', 'Post creado exitosamente.');
+
+// En Blade (layout)
+@if(session('success'))
+    <div class="alert alert-success">
+        {{ session('success') }}
+    </div>
+@endif
+
+@if(session('error'))
+    <div class="alert alert-danger">
+        {{ session('error') }}
+    </div>
+@endif
+```
+
+## Confirmación de Eliminación
+
+```blade
+<form method="POST" action="{{ route('posts.destroy', $post) }}"
+      onsubmit="return confirm('¿Estás seguro de eliminar este post?')">
+    @csrf
+    @method('DELETE')
+    <button type="submit" class="text-red-600">Eliminar</button>
+</form>
+```
+
+## 🎯 Reto Práctico
+
+1. Implementa el CRUD completo de posts con todas las vistas
+2. Agrega validación usando Form Requests
+3. Implementa subida de imágenes con vista previa
+4. Agrega flash messages para todas las acciones
+5. Implementa confirmación antes de eliminar
+6. Agrega búsqueda básica por título
+
+## Recursos
+
+- [Documentación: Validation](https://laravel.com/docs/validation)
+- [Documentación: File Storage](https://laravel.com/docs/filesystem)
+- [Documentación: Resource Controllers](https://laravel.com/docs/controllers#resource-controllers)

@@ -1,0 +1,159 @@
+---
+title: "TALL Stack (Livewire + Alpine)"
+description: "Aplicaciones dinámicas sin SPA compleja con Livewire y Alpine.js"
+---
+
+# TALL Stack: Tailwind + Alpine + Laravel + Livewire
+
+## Livewire: Interactividad sin JavaScript Complejo
+
+Livewire permite crear componentes reactivos directamente en PHP. Cada componente tiene una clase PHP y una vista Blade que se sincronizan automáticamente.
+
+```bash
+composer require livewire/livewire
+php artisan make:livewire PostList
+```
+
+```php
+// app/Livewire/PostList.php
+namespace App\Livewire;
+
+use App\Models\Post;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+class PostList extends Component
+{
+    use WithPagination;
+
+    public string $search = '';
+    public string $sortBy = 'created_at';
+    public string $sortDirection = 'desc';
+
+    // Resetear paginación al buscar
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function sort(string $column): void
+    {
+        if ($this->sortBy === $column) {
+            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            $this->sortBy = $column;
+            $this->sortDirection = 'asc';
+        }
+    }
+
+    public function render()
+    {
+        $posts = Post::with('user')
+            ->when($this->search, fn ($q) => $q->where('title', 'like', "%{$this->search}%"))
+            ->orderBy($this->sortBy, $this->sortDirection)
+            ->paginate(10);
+
+        return view('livewire.post-list', compact('posts'));
+    }
+}
+```
+
+```blade
+{{-- resources/views/livewire/post-list.blade.php --}}
+<div>
+    <input
+        wire:model.live.debounce.300ms="search"
+        type="text"
+        placeholder="Buscar posts..."
+        class="w-full border rounded-lg px-4 py-2 mb-4"
+    >
+
+    <table class="w-full">
+        <thead>
+            <tr>
+                <th wire:click="sort('title')" class="cursor-pointer text-left p-3">
+                    Título
+                    @if($sortBy === 'title')
+                        {{ $sortDirection === 'asc' ? '↑' : '↓' }}
+                    @endif
+                </th>
+                <th class="text-left p-3">Autor</th>
+                <th wire:click="sort('created_at')" class="cursor-pointer text-left p-3">
+                    Fecha
+                </th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($posts as $post)
+                <tr class="border-t">
+                    <td class="p-3">{{ $post->title }}</td>
+                    <td class="p-3">{{ $post->user->name }}</td>
+                    <td class="p-3">{{ $post->created_at->format('d/m/Y') }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="3" class="p-3 text-center text-gray-500">
+                        No se encontraron posts.
+                    </td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    <div class="mt-4">
+        {{ $posts->links() }}
+    </div>
+</div>
+
+{{-- Usar en una vista --}}
+{{-- <livewire:post-list /> --}}
+```
+
+## Alpine.js: Interactividad Ligera
+
+Alpine es "jQuery para la era moderna" — ideal para pequeñas interacciones sin componentes pesados.
+
+```blade
+{{-- Dropdown --}}
+<div x-data="{ open: false }" class="relative">
+    <button @click="open = !open" class="px-4 py-2 bg-gray-200 rounded">
+        Opciones
+    </button>
+    <div x-show="open" @click.outside="open = false"
+         x-transition
+         class="absolute mt-2 bg-white shadow-lg rounded-lg p-2 w-48">
+        <a href="#" class="block px-3 py-2 hover:bg-gray-100 rounded">Editar</a>
+        <a href="#" class="block px-3 py-2 hover:bg-gray-100 rounded">Eliminar</a>
+    </div>
+</div>
+
+{{-- Modal --}}
+<div x-data="{ showModal: false }">
+    <button @click="showModal = true" class="bg-red-600 text-white px-4 py-2 rounded">
+        Eliminar
+    </button>
+
+    <div x-show="showModal" x-transition class="fixed inset-0 bg-black/50 flex items-center justify-center">
+        <div class="bg-white rounded-lg p-6 max-w-md" @click.outside="showModal = false">
+            <h3 class="text-lg font-bold">¿Confirmar eliminación?</h3>
+            <p class="mt-2 text-gray-600">Esta acción no se puede deshacer.</p>
+            <div class="mt-4 flex gap-3 justify-end">
+                <button @click="showModal = false" class="px-4 py-2 bg-gray-200 rounded">Cancelar</button>
+                <button class="px-4 py-2 bg-red-600 text-white rounded">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+```
+
+## 🎯 Reto
+
+1. Crea un componente Livewire de tabla con búsqueda en tiempo real, ordenamiento y paginación
+2. Implementa un formulario Livewire con validación en tiempo real
+3. Combina Livewire con Alpine.js para modales de confirmación
+4. Construye un mini dashboard con componentes Livewire que muestren estadísticas
+
+## Recursos
+
+- [Livewire Documentation](https://livewire.laravel.com)
+- [Alpine.js Documentation](https://alpinejs.dev)

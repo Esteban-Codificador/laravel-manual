@@ -1,0 +1,58 @@
+---
+title: "Codigo Escalable"
+description: "Arquitectura para crecimiento de usuarios, datos y funcionalidades"
+---
+
+# Codigo Escalable
+
+## Separacion por Dominios
+
+```
+app/
+  Domains/
+    Orders/
+      Models/ Services/ Events/ Jobs/ Http/Controllers/
+    Products/
+      Models/ Services/ Events/
+    Users/
+      Models/ Services/
+  Shared/
+    Services/ Traits/
+```
+
+## Modularizacion con Service Providers
+
+```php
+class OrdersServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->bind(OrderRepositoryInterface::class, EloquentOrderRepository::class);
+    }
+
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->loadRoutesFrom(__DIR__.'/../routes/orders.php');
+    }
+}
+```
+
+## Estrategias de Escalabilidad
+
+- Desacoplar modulos con eventos
+- Usar queues para procesamiento pesado
+- Cache agresivo con invalidacion inteligente
+- Cursor pagination para datasets grandes
+- Separar lectura de escritura (CQRS light)
+- Pensar en horizontal scaling desde el diseno
+
+## Reto
+
+1. Reorganiza tu proyecto en dominios separados
+2. Crea Service Providers por dominio
+3. Documenta las dependencias entre modulos
+
+## Recursos
+
+- [Scaling Laravel](https://courses.serversforhackers.com/scaling-laravel)

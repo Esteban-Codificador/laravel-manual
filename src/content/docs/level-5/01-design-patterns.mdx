@@ -1,0 +1,85 @@
+---
+title: "Design Patterns en Laravel"
+description: "Patrones de diseno creacionales, estructurales y comportamentales aplicados a Laravel"
+---
+
+# Design Patterns en Laravel
+
+## Repository Pattern
+
+```php
+interface PostRepositoryInterface
+{
+    public function all(): Collection;
+    public function find(int $id): ?Post;
+    public function create(array $data): Post;
+    public function published(): Collection;
+}
+
+class EloquentPostRepository implements PostRepositoryInterface
+{
+    public function all(): Collection { return Post::with('user')->latest()->get(); }
+    public function find(int $id): ?Post { return Post::find($id); }
+    public function create(array $data): Post { return Post::create($data); }
+    public function published(): Collection { return Post::published()->get(); }
+}
+
+// Service Provider
+$this->app->bind(PostRepositoryInterface::class, EloquentPostRepository::class);
+
+// Controller desacoplado
+class PostController extends Controller
+{
+    public function __construct(private readonly PostRepositoryInterface $posts) {}
+
+    public function index()
+    {
+        return view('posts.index', ['posts' => $this->posts->published()]);
+    }
+}
+```
+
+## Service Pattern
+
+```php
+class OrderService
+{
+    public function __construct(
+        private readonly PaymentGateway $payments,
+        private readonly InventoryService $inventory,
+    ) {}
+
+    public function placeOrder(User $user, array $items): Order
+    {
+        $this->inventory->reserveItems($items);
+        $total = collect($items)->sum(fn ($i) => $i['price'] * $i['quantity']);
+        $payment = $this->payments->charge($user, $total);
+        $order = Order::create(['user_id' => $user->id, 'total' => $total, 'payment_id' => $payment->id]);
+        OrderPlaced::dispatch($order);
+        return $order;
+    }
+}
+```
+
+## Strategy Pattern
+
+```php
+interface ShippingCalculator { public function calculate(Order $order): float; }
+class StandardShipping implements ShippingCalculator { public function calculate(Order $order): float { return $order->weight * 0.5; } }
+class ExpressShipping implements ShippingCalculator { public function calculate(Order $order): float { return $order->weight * 1.5 + 10; } }
+```
+
+## Evitar Sobre-ingenieria
+
+No uses Repository si solo haces CRUD simple. No crees abstracciones con una sola implementacion. Preguntate: esto resuelve un problema real?
+
+## Reto
+
+1. Refactoriza un controlador usando Service Pattern
+2. Implementa Repository para un modulo con logica compleja
+3. Usa Strategy Pattern para calculos que varian segun configuracion
+
+## Recursos
+
+- [Design Patterns for Humans](https://github.com/kamranahmedse/design-patterns-for-humans)
+- [Refactoring Guru](https://refactoring.guru/design-patterns)

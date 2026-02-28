@@ -1,0 +1,98 @@
+---
+title: "Code Quality y Testability"
+description: "Escribir codigo desacoplado, inyectable y facil de testear"
+---
+
+# Code Quality y Testability
+
+## Principios de Codigo Testeable
+
+### 1. Inyeccion de Dependencias (siempre)
+
+```php
+// MAL: Dependencia oculta
+class OrderService
+{
+    public function process(Order $order): void
+    {
+        $gateway = new StripeGateway();  // Imposible de mockear
+        $gateway->charge($order->total);
+    }
+}
+
+// BIEN: Dependencia inyectable
+class OrderService
+{
+    public function __construct(
+        private readonly PaymentGatewayInterface $gateway
+    ) {}
+
+    public function process(Order $order): void
+    {
+        $this->gateway->charge($order->total);
+    }
+}
+
+// Test
+test('order processes payment', function () {
+    $mockGateway = Mockery::mock(PaymentGatewayInterface::class);
+    $mockGateway->shouldReceive('charge')->once()->with(100.00);
+
+    $service = new OrderService($mockGateway);
+    $service->process($order);
+});
+```
+
+### 2. Evitar Metodos Estaticos para Logica de Negocio
+
+```php
+// MAL: Dificil de testear
+class ReportGenerator
+{
+    public static function generate(): Report
+    {
+        $data = DB::table('orders')->get();  // Acoplado a BD
+        return new Report($data);
+    }
+}
+
+// BIEN: Instancia testeable
+class ReportGenerator
+{
+    public function __construct(
+        private readonly OrderRepositoryInterface $orders
+    ) {}
+
+    public function generate(): Report
+    {
+        return new Report($this->orders->getForReport());
+    }
+}
+```
+
+### 3. Single Responsibility = Facil de Testear
+
+Si un metodo hace 5 cosas, necesitas 5 tipos de tests. Si hace 1 cosa, necesitas 1 test claro.
+
+## Metricas de Calidad
+
+```bash
+# Cobertura de tests
+php artisan test --coverage --min=80
+
+# Analisis estatico
+./vendor/bin/phpstan analyse --level=6
+
+# Code style
+./vendor/bin/pint --test
+```
+
+## Reto
+
+1. Refactoriza 3 clases para que sean completamente testeables con mocks
+2. Logra 85%+ de cobertura en tu modulo principal
+3. Configura PHPStan level 6 sin errores
+
+## Recursos
+
+- [Writing Testable Code](https://www.youtube.com/watch?v=GtB5DAfOWMQ)

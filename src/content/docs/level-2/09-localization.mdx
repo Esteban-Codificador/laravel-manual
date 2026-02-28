@@ -1,0 +1,146 @@
+---
+title: "Localización Multi-idioma"
+description: "Traducción de interfaces, rutas multi-idioma y contenido traducido en base de datos"
+---
+
+# Localización Multi-idioma
+
+## Sistema de Traducción de Laravel
+
+Laravel ofrece un sistema de localización completo para crear aplicaciones multi-idioma.
+
+### Archivos de Traducción
+
+```
+lang/
+├── en/
+│   ├── messages.php
+│   └── validation.php
+├── es/
+│   ├── messages.php
+│   └── validation.php
+└── en.json      # Traducciones por string
+```
+
+```php
+// lang/es/messages.php
+return [
+    'welcome' => 'Bienvenido a nuestra aplicación',
+    'greeting' => 'Hola, :name',
+    'posts' => [
+        'created' => 'Post creado exitosamente',
+        'updated' => 'Post actualizado',
+        'deleted' => 'Post eliminado',
+    ],
+];
+
+// Uso en Blade
+{{ __('messages.welcome') }}
+{{ __('messages.greeting', ['name' => $user->name]) }}
+
+// O con la directiva @lang
+@lang('messages.posts.created')
+```
+
+### JSON Translations
+
+```json
+// lang/es.json
+{
+    "Welcome": "Bienvenido",
+    "Hello :name": "Hola :name",
+    "No posts found.": "No se encontraron posts."
+}
+```
+
+```blade
+{{ __('Welcome') }}
+{{ __('Hello :name', ['name' => auth()->user()->name]) }}
+```
+
+### Cambiar Idioma
+
+```php
+// En middleware
+class SetLocale
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $locale = $request->segment(1);
+
+        if (in_array($locale, ['es', 'en', 'fr'])) {
+            app()->setLocale($locale);
+        }
+
+        return $next($request);
+    }
+}
+```
+
+## Rutas Multi-idioma
+
+```php
+// routes/web.php
+Route::prefix('{locale}')
+    ->where(['locale' => 'es|en|fr'])
+    ->middleware('set-locale')
+    ->group(function () {
+        Route::get('/', [HomeController::class, 'index'])->name('home');
+        Route::resource('posts', PostController::class);
+    });
+
+// URLs resultantes: /es/posts, /en/posts, /fr/posts
+```
+
+### Selector de Idioma en Blade
+
+```blade
+<nav>
+    @foreach(['es' => 'Español', 'en' => 'English'] as $locale => $label)
+        <a href="{{ route(Route::currentRouteName(), ['locale' => $locale]) }}"
+           class="{{ app()->getLocale() === $locale ? 'font-bold' : '' }}">
+            {{ $label }}
+        </a>
+    @endforeach
+</nav>
+```
+
+## Traducción en Base de Datos
+
+Para contenido dinámico, usa `spatie/laravel-translatable`:
+
+```bash
+composer require spatie/laravel-translatable
+```
+
+```php
+use Spatie\Translatable\HasTranslations;
+
+class Post extends Model
+{
+    use HasTranslations;
+
+    public array $translatable = ['title', 'body'];
+}
+
+// Uso
+$post = Post::create([
+    'title' => ['es' => 'Mi Post', 'en' => 'My Post'],
+    'body' => ['es' => 'Contenido...', 'en' => 'Content...'],
+]);
+
+$post->title;                        // Según locale actual
+$post->getTranslation('title', 'en'); // Forzar idioma
+```
+
+## 🎯 Reto
+
+1. Implementa traducciones para todas las vistas del blog en español e inglés
+2. Crea un middleware que detecte el idioma del segmento de URL
+3. Agrega un selector de idioma en el layout
+4. Traduce los mensajes de validación al español
+
+## Recursos
+
+- [Documentación: Localization](https://laravel.com/docs/localization)
+- [Spatie Laravel Translatable](https://spatie.be/docs/laravel-translatable)

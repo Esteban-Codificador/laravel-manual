@@ -1,0 +1,68 @@
+---
+title: "High-Traffic Projects"
+description: "Zero-downtime deployments, optimizacion de rendimiento y tolerancia a fallos"
+---
+
+# High-Traffic Projects
+
+## Zero-Downtime Deployments
+
+### Con Laravel Envoy
+
+```bash
+composer require laravel/envoy --dev
+```
+
+```php
+// Envoy.blade.php
+@servers(['web' => 'deploy@server.com'])
+
+@task('deploy', ['on' => 'web'])
+    cd /var/www/app
+    php artisan down --render="errors::503"
+    git pull origin main
+    composer install --no-dev --optimize-autoloader
+    php artisan migrate --force
+    php artisan config:cache
+    php artisan route:cache
+    php artisan view:cache
+    php artisan queue:restart
+    php artisan up
+@endtask
+```
+
+## Performance Checklist
+
+### Nivel de Aplicacion
+- [ ] OPcache habilitado y configurado
+- [ ] Config, routes y views cacheados
+- [ ] Eager loading en todas las relaciones
+- [ ] Queries optimizadas con indices
+- [ ] Cache para queries costosas
+- [ ] Queues para operaciones pesadas
+- [ ] Assets minificados y con CDN
+
+### Nivel de Infraestructura
+- [ ] PHP-FPM con workers adecuados
+- [ ] Redis para sessions, cache y queues
+- [ ] Nginx optimizado con gzip y cache headers
+- [ ] CDN para assets estaticos
+- [ ] Base de datos con replicas de lectura
+
+### Monitoreo
+- [ ] Laravel Telescope (desarrollo)
+- [ ] Sentry/Bugsnag para errores
+- [ ] New Relic/Datadog para performance
+- [ ] Alertas para errores criticos
+
+## Reto
+
+1. Crea un script de deploy con zero-downtime
+2. Implementa el performance checklist completo
+3. Haz load testing con herramientas como k6 o Apache Bench
+4. Identifica y corrige los 3 bottlenecks principales
+
+## Recursos
+
+- [Documentacion: Deployment](https://laravel.com/docs/deployment)
+- [Laravel Envoy](https://laravel.com/docs/envoy)

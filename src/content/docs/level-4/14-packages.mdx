@@ -1,0 +1,70 @@
+---
+title: "Laravel Packages y Open Source"
+description: "Crear, publicar y contribuir a paquetes de Laravel"
+---
+
+# Laravel Packages y Open Source
+
+## Crear un Package
+
+```bash
+mkdir packages/mycompany/analytics
+```
+
+```
+packages/mycompany/analytics/
++-- src/
+|   +-- AnalyticsServiceProvider.php
+|   +-- Analytics.php
++-- config/
+|   +-- analytics.php
++-- tests/
++-- composer.json
++-- README.md
+```
+
+```json
+// packages/mycompany/analytics/composer.json
+{
+    "name": "mycompany/analytics",
+    "autoload": {
+        "psr-4": {
+            "MyCompany\\Analytics\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": ["MyCompany\\Analytics\\AnalyticsServiceProvider"]
+        }
+    }
+}
+```
+
+```php
+// src/AnalyticsServiceProvider.php
+class AnalyticsServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->mergeConfigFrom(__DIR__.'/../config/analytics.php', 'analytics');
+        $this->app->singleton(Analytics::class, fn () => new Analytics(config('analytics')));
+    }
+
+    public function boot(): void
+    {
+        $this->publishes([
+            __DIR__.'/../config/analytics.php' => config_path('analytics.php'),
+        ]);
+    }
+}
+```
+
+## Reto
+
+1. Crea un paquete que encapsule funcionalidad reutilizable de tu proyecto
+2. Escribe tests para el paquete
+3. Documenta la instalacion y uso en un README
+
+## Recursos
+
+- [Documentacion: Package Development](https://laravel.com/docs/packages)

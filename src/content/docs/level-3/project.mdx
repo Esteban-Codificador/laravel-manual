@@ -1,0 +1,95 @@
+---
+title: "🎯 Proyecto: Full SaaS Application"
+description: "Proyecto integrador del Level 3 — Aplicación SaaS completa con frontend moderno"
+---
+
+# 🎯 Proyecto Level 3: Full SaaS Application
+
+## Descripción
+
+Construye una **aplicación SaaS de gestión de proyectos** (tipo Trello simplificado) que demuestre dominio full-stack.
+
+## Requisitos Funcionales
+
+### Autenticación
+- Registro con verificación de email
+- Login / Logout
+- Roles: Owner, Admin, Member
+
+### Gestión de Proyectos
+- CRUD de proyectos (boards)
+- CRUD de listas dentro de cada proyecto
+- CRUD de tareas dentro de cada lista
+- Drag & drop de tareas entre listas
+- Asignar miembros a tareas
+- Comentarios en tareas
+
+### Panel Administrativo
+- Dashboard con estadísticas (Filament o custom)
+- Gestión de usuarios
+- Métricas de actividad
+
+### API REST
+- Endpoints documentados para todas las entidades
+- Autenticación Sanctum
+- Paginación y filtros
+
+### Interfaz
+- SPA con el stack elegido (VILT, RILT o TALL)
+- Diseño responsive con Tailwind
+- Dark mode
+
+## Requisitos Técnicos
+
+| Área | Requisito |
+|------|-----------|
+| Stack | Justificar elección (TALL/VILT/RILT) |
+| Backend | Laravel con arquitectura limpia |
+| Frontend | Componentes reutilizables |
+| Auth | Roles y permisos con Policies |
+| API | REST documentada con Resources |
+| Testing | Tests de backend (mínimo 20) |
+| Git | Flujo profesional con PRs |
+
+## Decisión de Stack
+
+Documenta tu elección:
+- ¿Por qué este stack y no otro?
+- ¿Qué ventajas ofrece para este proyecto?
+- ¿Qué sacrificios implica?
+
+## Estructura Sugerida
+
+```
+app/
+├── Http/Controllers/
+│   ├── Api/           # API controllers
+│   └── Web/           # Web controllers (si aplica)
+├── Models/
+│   ├── Project.php
+│   ├── TaskList.php
+│   ├── Task.php
+│   └── Comment.php
+├── Policies/
+├── Services/          # Lógica de negocio
+└── Filament/          # Panel admin
+resources/js/
+├── Pages/             # Componentes de página (Inertia)
+├── Components/        # Componentes reutilizables
+└── Layouts/
+```
+
+## Checklist de Dominio
+
+- [ ] Elegí y justifiqué el stack frontend
+- [ ] Backend Laravel con arquitectura limpia
+- [ ] Frontend SPA funcional con el stack elegido
+- [ ] Panel admin con Filament
+- [ ] API REST con Sanctum
+- [ ] Roles y permisos funcionan correctamente
+- [ ] Testing backend con al menos 20 tests
+- [ ] Diseño responsive con dark mode
+- [ ] Git con flujo profesional
+- [ ] README con instrucciones de instalación y arquitectura
+
+Al completar este proyecto, estás listo para el **Level 4: Mid-Level**.

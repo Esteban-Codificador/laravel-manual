@@ -1,0 +1,215 @@
+---
+title: "VILT Stack (Vue + Inertia)"
+description: "Construye SPAs modernas con Vue.js, Inertia.js, Laravel y Tailwind"
+---
+
+# VILT Stack: Vue + Inertia + Laravel + Tailwind
+
+## ¿Qué es Inertia.js?
+
+Inertia permite construir SPAs sin crear una API REST. El backend sigue siendo Laravel con rutas y controladores normales, pero en lugar de retornar vistas Blade, retorna componentes Vue/React.
+
+```
+Petición → Laravel Router → Controller → Inertia Response → Vue Component
+```
+
+## Instalación
+
+```bash
+# Laravel Breeze con Vue + Inertia
+composer require laravel/breeze --dev
+php artisan breeze:install vue
+npm install && npm run dev
+```
+
+## Controladores con Inertia
+
+```php
+use Inertia\Inertia;
+
+class PostController extends Controller
+{
+    public function index()
+    {
+        return Inertia::render('Posts/Index', [
+            'posts' => Post::with('user')
+                ->latest()
+                ->paginate(10)
+                ->through(fn ($post) => [
+                    'id' => $post->id,
+                    'title' => $post->title,
+                    'author' => $post->user->name,
+                    'date' => $post->created_at->diffForHumans(),
+                ]),
+        ]);
+    }
+
+    public function create()
+    {
+        return Inertia::render('Posts/Create');
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|max:255',
+            'body' => 'required',
+        ]);
+
+        $request->user()->posts()->create($validated);
+
+        return redirect()->route('posts.index')
+            ->with('success', 'Post creado exitosamente.');
+    }
+}
+```
+
+## Componentes Vue con Inertia
+
+```vue
+<!-- resources/js/Pages/Posts/Index.vue -->
+<script setup>
+import { Head, Link } from '@inertiajs/vue3'
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+
+defineProps({
+    posts: Object,
+})
+</script>
+
+<template>
+    <Head title="Posts" />
+    <AuthenticatedLayout>
+        <div class="max-w-7xl mx-auto py-6 px-4">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-2xl font-bold">Posts</h1>
+                <Link
+                    :href="route('posts.create')"
+                    class="bg-indigo-600 text-white px-4 py-2 rounded-lg"
+                >
+                    Nuevo Post
+                </Link>
+            </div>
+
+            <div class="space-y-4">
+                <div
+                    v-for="post in posts.data"
+                    :key="post.id"
+                    class="bg-white p-6 rounded-lg shadow"
+                >
+                    <h2 class="text-xl font-semibold">
+                        <Link :href="route('posts.show', post.id)"
+                              class="hover:text-indigo-600">
+                            {{ post.title }}
+                        </Link>
+                    </h2>
+                    <p class="text-gray-500 mt-1">
+                        Por {{ post.author }} · {{ post.date }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Paginación -->
+            <nav class="mt-6 flex gap-2">
+                <Link
+                    v-for="link in posts.links"
+                    :key="link.label"
+                    :href="link.url"
+                    v-html="link.label"
+                    class="px-3 py-1 rounded"
+                    :class="link.active ? 'bg-indigo-600 text-white' : 'bg-gray-200'"
+                />
+            </nav>
+        </div>
+    </AuthenticatedLayout>
+</template>
+```
+
+## Formularios con Inertia
+
+```vue
+<!-- resources/js/Pages/Posts/Create.vue -->
+<script setup>
+import { useForm } from '@inertiajs/vue3'
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+
+const form = useForm({
+    title: '',
+    body: '',
+})
+
+const submit = () => {
+    form.post(route('posts.store'))
+}
+</script>
+
+<template>
+    <AuthenticatedLayout>
+        <form @submit.prevent="submit" class="max-w-2xl mx-auto py-6 px-4">
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-1">Título</label>
+                <input
+                    v-model="form.title"
+                    type="text"
+                    class="w-full border rounded-lg px-3 py-2"
+                />
+                <p v-if="form.errors.title" class="text-red-500 text-sm mt-1">
+                    {{ form.errors.title }}
+                </p>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-1">Contenido</label>
+                <textarea
+                    v-model="form.body"
+                    rows="8"
+                    class="w-full border rounded-lg px-3 py-2"
+                ></textarea>
+                <p v-if="form.errors.body" class="text-red-500 text-sm mt-1">
+                    {{ form.errors.body }}
+                </p>
+            </div>
+
+            <button
+                type="submit"
+                :disabled="form.processing"
+                class="bg-indigo-600 text-white px-6 py-2 rounded-lg disabled:opacity-50"
+            >
+                {{ form.processing ? 'Guardando...' : 'Publicar' }}
+            </button>
+        </form>
+    </AuthenticatedLayout>
+</template>
+```
+
+## Shared Data y Flash Messages
+
+```php
+// app/Http/Middleware/HandleInertiaRequests.php
+public function share(Request $request): array
+{
+    return [
+        ...parent::share($request),
+        'auth' => [
+            'user' => $request->user(),
+        ],
+        'flash' => [
+            'success' => fn () => $request->session()->get('success'),
+            'error' => fn () => $request->session()->get('error'),
+        ],
+    ];
+}
+```
+
+## 🎯 Reto
+
+1. Instala Breeze con Vue + Inertia
+2. Crea un CRUD completo de posts con componentes Vue
+3. Implementa formularios con validación usando `useForm`
+4. Agrega paginación con componentes Link
+5. Implementa flash messages globales
+
+## Recursos
+
+- [Inertia.js Documentation](https://inertiajs.com)
+- [Vue.js Documentation](https://vuejs.org)

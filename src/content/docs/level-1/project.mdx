@@ -1,0 +1,136 @@
+---
+title: "🎯 Proyecto: Blog Personal"
+description: "Proyecto integrador del Level 1 — Construye un blog personal completo con Laravel"
+---
+
+# 🎯 Proyecto Level 1: Blog Personal
+
+## Descripción
+
+Desarrolla un **Blog Personal** completo que integre todos los conceptos aprendidos en el Level 1. Este proyecto debe demostrar que puedes construir una aplicación funcional en Laravel con buenas prácticas.
+
+## Requisitos Funcionales
+
+### Autenticación
+- Registro de usuarios
+- Login / Logout
+- Protección de rutas privadas
+
+### Posts (CRUD Completo)
+- Listar todos los posts (público) con paginación
+- Ver detalle de un post (público)
+- Crear nuevo post (autenticado)
+- Editar post propio (autenticado + autorización)
+- Eliminar post propio (autenticado + autorización)
+- Subida de imagen destacada por post
+
+### Categorías
+- CRUD de categorías (admin)
+- Filtrar posts por categoría
+- Relación: Post pertenece a una Categoría
+
+### Interfaz
+- Layout responsive con Blade components
+- Mensajes flash para todas las acciones
+- Página de error 404 personalizada
+- Navegación clara
+
+## Requisitos Técnicos
+
+| Requisito | Detalle |
+|-----------|---------|
+| Migraciones | Todas las tablas con foreign keys |
+| Modelos | Con relaciones, fillable y casts |
+| Rutas | Nombradas, agrupadas, protegidas |
+| Validación | Form Requests separados |
+| Storage | Imágenes en disco `public` |
+| Blade | Layout con components, `@forelse`, `@error` |
+| Git | Repositorio con commits descriptivos |
+
+## Estructura de BD Sugerida
+
+```
+users
+├── id
+├── name
+├── email
+├── password
+└── timestamps
+
+categories
+├── id
+├── name
+├── slug
+└── timestamps
+
+posts
+├── id
+├── user_id (FK → users)
+├── category_id (FK → categories)
+├── title
+├── slug (unique)
+├── body (text)
+├── image (nullable)
+├── published (boolean, default false)
+└── timestamps
+```
+
+## Bonus Opcionales
+
+- Agregar tags con relación many-to-many
+- Implementar búsqueda por título
+- Agregar comentarios en posts
+- Implementar slug automático con `Str::slug()`
+- Agregar sistema de borradores (draft/published)
+- Implementar RSS feed
+
+## Retos Técnicos
+
+1. **Sin N+1**: Verifica con Debugbar que no haya queries N+1
+2. **Slugs únicos**: Maneja colisión de slugs automáticamente
+3. **Autorización**: Un usuario solo puede editar/eliminar SUS posts
+4. **Imagen por defecto**: Si un post no tiene imagen, muestra un placeholder
+
+## Checklist de Entrega
+
+- [ ] El proyecto se instala con `composer install` + `php artisan migrate`
+- [ ] Las rutas están nombradas y protegidas correctamente
+- [ ] La validación funciona y muestra errores claros
+- [ ] Las imágenes se suben y eliminan correctamente
+- [ ] La paginación funciona
+- [ ] No hay queries N+1
+- [ ] El repositorio Git tiene al menos 10 commits descriptivos
+- [ ] El README explica cómo instalar y ejecutar el proyecto
+
+## Ejemplo de Solución: Estructura de Carpetas
+
+```
+app/
+├── Http/
+│   ├── Controllers/
+│   │   ├── PostController.php
+│   │   └── CategoryController.php
+│   └── Requests/
+│       ├── StorePostRequest.php
+│       └── UpdatePostRequest.php
+├── Models/
+│   ├── User.php
+│   ├── Post.php
+│   └── Category.php
+resources/views/
+├── components/
+│   ├── layout.blade.php
+│   ├── post-card.blade.php
+│   └── alert.blade.php
+├── posts/
+│   ├── index.blade.php
+│   ├── show.blade.php
+│   ├── create.blade.php
+│   └── edit.blade.php
+└── categories/
+    └── index.blade.php
+routes/
+└── web.php
+```
+
+Al completar este proyecto, estarás listo para avanzar al **Level 2: Junior Developer**.

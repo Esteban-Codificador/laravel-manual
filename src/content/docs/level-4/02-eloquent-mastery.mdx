@@ -1,0 +1,80 @@
+---
+title: "Eloquent: Dominio Total"
+description: "Model Observers, raw queries, optimizacion y tecnicas avanzadas de Eloquent"
+---
+
+# Eloquent: Dominio Total
+
+## Model Observers
+
+```bash
+php artisan make:observer PostObserver --model=Post
+```
+
+```php
+class PostObserver
+{
+    public function creating(Post $post): void
+    {
+        $post->slug = Str::slug($post->title);
+    }
+
+    public function updating(Post $post): void
+    {
+        if ($post->isDirty('title')) {
+            $post->slug = Str::slug($post->title);
+        }
+    }
+
+    public function deleting(Post $post): void
+    {
+        if ($post->image) Storage::disk('public')->delete($post->image);
+    }
+}
+```
+
+## Raw Queries
+
+```php
+$results = DB::select('
+    SELECT DATE(created_at) as date, COUNT(*) as total
+    FROM posts WHERE created_at >= ?
+    GROUP BY DATE(created_at) ORDER BY date DESC
+', [now()->subDays(30)]);
+
+// Subqueries con Eloquent
+$users = User::addSelect([
+    'last_post' => Post::select('title')
+        ->whereColumn('user_id', 'users.id')
+        ->latest()->limit(1)
+])->get();
+```
+
+## Tecnicas Avanzadas
+
+```php
+// Lazy Collections para millones de registros
+Post::where('published', true)->lazy()->each(function (Post $post) {
+    // Procesar sin agotar memoria
+});
+
+// withCount, withSum, withAvg
+$users = User::withCount('posts')
+    ->withSum('orders', 'total')
+    ->withAvg('reviews', 'rating')
+    ->get();
+
+// Prevent lazy loading (desarrollo)
+Model::preventLazyLoading(! app()->isProduction());
+```
+
+## Reto
+
+1. Crea un Observer para slugs automaticos y limpieza de archivos
+2. Escribe una consulta raw para reporte de actividad por dia
+3. Usa lazy collections para procesar 100k+ registros
+4. Implementa withCount para un dashboard de estadisticas
+
+## Recursos
+
+- [Documentacion: Eloquent](https://laravel.com/docs/eloquent)

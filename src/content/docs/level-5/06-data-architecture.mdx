@@ -1,0 +1,101 @@
+---
+title: "Arquitectura de Datos"
+description: "Estructuras de BD complejas, GraphQL y NoSQL con Laravel"
+---
+
+# Arquitectura de Datos
+
+## Estructuras de BD para Proyectos Grandes
+
+### Normalizacion vs Denormalizacion
+
+En proyectos grandes, a veces necesitas denormalizar datos para rendimiento:
+
+```php
+// Tabla denormalizada para reportes rapidos
+Schema::create('order_summaries', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('user_id')->constrained();
+    $table->string('user_name');          // Denormalizado para evitar JOIN
+    $table->integer('total_orders');
+    $table->decimal('total_spent', 12, 2);
+    $table->date('last_order_date');
+    $table->timestamps();
+});
+```
+
+### Tablas de Auditoria
+
+```php
+Schema::create('activity_log', function (Blueprint $table) {
+    $table->id();
+    $table->morphs('subject');       // subject_type + subject_id
+    $table->morphs('causer');        // causer_type + causer_id
+    $table->string('event');         // created, updated, deleted
+    $table->json('properties')->nullable(); // old/new values
+    $table->timestamps();
+});
+```
+
+## GraphQL con Laravel
+
+```bash
+composer require nuwave/lighthouse
+php artisan vendor:publish --tag=lighthouse-schema
+```
+
+```graphql
+# graphql/schema.graphql
+type Query {
+    posts(
+        search: String @search
+        orderBy: _ @orderBy(columns: ["created_at", "title"])
+    ): [Post!]! @paginate
+
+    post(id: ID! @eq): Post @find
+}
+
+type Post {
+    id: ID!
+    title: String!
+    body: String!
+    author: User! @belongsTo
+    comments: [Comment!]! @hasMany
+    created_at: DateTime!
+}
+
+type Mutation {
+    createPost(input: CreatePostInput! @spread): Post! @create
+    updatePost(id: ID!, input: UpdatePostInput! @spread): Post! @update
+    deletePost(id: ID!): Post! @delete
+}
+```
+
+## MongoDB con Laravel
+
+```bash
+composer require mongodb/laravel-mongodb
+```
+
+```php
+use MongoDB\Laravel\Eloquent\Model;
+
+class Analytics extends Model
+{
+    protected $connection = 'mongodb';
+    protected $collection = 'page_views';
+}
+```
+
+Usa MongoDB para datos no estructurados: logs, analytics, configuraciones dinamicas.
+
+## Reto
+
+1. Disena un schema para un sistema multi-tenant
+2. Implementa tablas de auditoria con spatie/laravel-activitylog
+3. Evalua cuando usar SQL vs NoSQL en tu proyecto
+
+## Recursos
+
+- [Lighthouse GraphQL](https://lighthouse-php.com)
+- [MongoDB Laravel](https://www.mongodb.com/docs/drivers/php/laravel-mongodb)

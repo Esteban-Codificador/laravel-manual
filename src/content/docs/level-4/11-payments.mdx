@@ -1,0 +1,56 @@
+---
+title: "Pagos e Integraciones"
+description: "Laravel Cashier, Stripe, planes de suscripcion y pagos recurrentes"
+---
+
+# Pagos e Integraciones
+
+## Laravel Cashier (Stripe)
+
+```bash
+composer require laravel/cashier
+php artisan vendor:publish --tag=cashier-migrations
+php artisan migrate
+```
+
+```php
+use Laravel\Cashier\Billable;
+
+class User extends Authenticatable
+{
+    use Billable;
+}
+
+// Crear suscripcion
+$user->newSubscription('default', 'price_monthly')
+    ->create($paymentMethodId);
+
+// Verificar suscripcion
+if ($user->subscribed('default')) {
+    // Acceso premium
+}
+
+// Cobro unico
+$user->charge(1500, $paymentMethodId); // $15.00
+
+// Portal de facturacion
+return $user->redirectToBillingPortal(route('dashboard'));
+```
+
+## Middleware de Suscripcion
+
+```php
+Route::middleware('subscribed:default')->group(function () {
+    Route::get('/premium-content', [PremiumController::class, 'index']);
+});
+```
+
+## Reto
+
+1. Implementa planes de suscripcion con Stripe (modo test)
+2. Crea una pagina de pricing con checkout
+3. Protege rutas premium con middleware de suscripcion
+
+## Recursos
+
+- [Documentacion: Cashier Stripe](https://laravel.com/docs/billing)

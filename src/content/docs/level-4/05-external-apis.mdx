@@ -1,0 +1,98 @@
+---
+title: "Integracion con APIs Externas"
+description: "HTTP Client, Guzzle y Laravel Socialite para login social"
+---
+
+# Integracion con APIs Externas
+
+## HTTP Client de Laravel
+
+```php
+use Illuminate\Support\Facades\Http;
+
+// GET
+$response = Http::get('https://api.github.com/users/taylorotwell');
+$data = $response->json();
+$name = $response->json('name');
+
+// POST con autenticacion
+$response = Http::withToken($apiKey)
+    ->post('https://api.example.com/orders', [
+        'product_id' => 123,
+        'quantity' => 2,
+    ]);
+
+// Manejo de errores
+$response = Http::timeout(10)
+    ->retry(3, 100)
+    ->get('https://api.example.com/data');
+
+if ($response->successful()) {
+    return $response->json();
+}
+
+if ($response->failed()) {
+    Log::error('API call failed', ['status' => $response->status()]);
+}
+
+// Throw on error
+$response = Http::get('https://api.example.com/data')->throw();
+```
+
+## Socialite: Login Social
+
+```bash
+composer require laravel/socialite
+```
+
+```php
+// config/services.php
+'github' => [
+    'client_id' => env('GITHUB_CLIENT_ID'),
+    'client_secret' => env('GITHUB_CLIENT_SECRET'),
+    'redirect' => '/auth/github/callback',
+],
+
+// Routes
+Route::get('/auth/github', [SocialController::class, 'redirect']);
+Route::get('/auth/github/callback', [SocialController::class, 'callback']);
+
+// Controller
+use Laravel\Socialite\Facades\Socialite;
+
+class SocialController extends Controller
+{
+    public function redirect()
+    {
+        return Socialite::driver('github')->redirect();
+    }
+
+    public function callback()
+    {
+        $githubUser = Socialite::driver('github')->user();
+
+        $user = User::updateOrCreate(
+            ['github_id' => $githubUser->getId()],
+            [
+                'name' => $githubUser->getName(),
+                'email' => $githubUser->getEmail(),
+                'github_token' => $githubUser->token,
+            ]
+        );
+
+        Auth::login($user);
+        return redirect('/dashboard');
+    }
+}
+```
+
+## Reto
+
+1. Consume una API externa real (GitHub, OpenWeather, etc.)
+2. Implementa login con GitHub usando Socialite
+3. Crea un Service que encapsule las llamadas HTTP con retry y error handling
+
+## Recursos
+
+- [Documentacion: HTTP Client](https://laravel.com/docs/http-client)
+- [Documentacion: Socialite](https://laravel.com/docs/socialite)

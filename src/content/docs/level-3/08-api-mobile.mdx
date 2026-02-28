@@ -1,0 +1,66 @@
+---
+title: "Laravel API + Mobile Apps"
+description: "Consumir API Laravel desde Flutter y React Native"
+---
+
+# Laravel API + Aplicaciones Móviles
+
+## Arquitectura
+
+```
+[Flutter/React Native App] ←→ [Laravel API] ←→ [Base de Datos]
+```
+
+El backend Laravel es exactamente el mismo que para la SPA web. La diferencia está en cómo se maneja la autenticación y las particularidades móviles.
+
+## Consideraciones para APIs Móviles
+
+### Autenticación
+- Usa tokens de Sanctum (no sesiones)
+- Implementa refresh tokens para sesiones largas
+- Maneja revocación de tokens
+
+### Versionado de API
+```php
+Route::prefix('v1')->group(function () {
+    // API v1
+});
+
+Route::prefix('v2')->group(function () {
+    // API v2 — mantén v1 compatible
+});
+```
+
+### Manejo de Errores Consistente
+```php
+// Respuesta de error estandarizada
+return response()->json([
+    'success' => false,
+    'message' => 'Recurso no encontrado',
+    'errors' => [],
+], 404);
+```
+
+### Optimización para Móvil
+- Paginación eficiente (cursor pagination para feeds infinitos)
+- Respuestas compactas (solo campos necesarios)
+- Soporte para imágenes en múltiples resoluciones
+- Push notifications via Firebase
+
+```php
+// Cursor pagination — más eficiente para scroll infinito
+$posts = Post::orderBy('id', 'desc')->cursorPaginate(20);
+```
+
+## 🎯 Reto
+
+1. Adapta tu API para ser consumida desde una app móvil
+2. Implementa cursor pagination para un feed infinito
+3. Agrega versionado a tu API
+4. Documenta los endpoints con ejemplos de request/response
+
+## Recursos
+
+- [Documentación: API Resources](https://laravel.com/docs/eloquent-resources)
+- [Flutter HTTP Package](https://pub.dev/packages/http)
+- [React Native Fetch API](https://reactnative.dev/docs/network)

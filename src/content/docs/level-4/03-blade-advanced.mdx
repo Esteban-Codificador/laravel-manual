@@ -1,0 +1,58 @@
+---
+title: "Blade Avanzado"
+description: "Custom Blade directives y abstracciones reutilizables en vistas"
+---
+
+# Blade Avanzado
+
+## Custom Blade Directives
+
+```php
+// AppServiceProvider::boot()
+use Illuminate\Support\Facades\Blade;
+
+Blade::directive('money', function (string $expression) {
+    return "<?php echo '$' . number_format($expression, 2); ?>";
+});
+
+Blade::directive('datetime', function (string $expression) {
+    return "<?php echo ($expression)->format('d/m/Y H:i'); ?>";
+});
+
+// Uso en vistas
+@money($product->price)    // $1,299.00
+@datetime($post->created_at) // 15/01/2025 14:30
+```
+
+## Blade Components Avanzados
+
+```php
+// Componente con slots nombrados
+// resources/views/components/modal.blade.php
+@props(['title', 'maxWidth' => 'md'])
+
+<div {{ $attributes->merge(['class' => 'fixed inset-0 z-50']) }}>
+    <div class="bg-black/50 absolute inset-0"></div>
+    <div class="relative mx-auto mt-20 max-w-{{ $maxWidth }} bg-white rounded-xl shadow-xl">
+        <header class="px-6 py-4 border-b">
+            <h2 class="text-xl font-semibold">{{ $title }}</h2>
+        </header>
+        <div class="px-6 py-4">
+            {{ $slot }}
+        </div>
+        @isset($footer)
+            <footer class="px-6 py-4 border-t bg-gray-50 rounded-b-xl">
+                {{ $footer }}
+            </footer>
+        @endisset
+    </div>
+</div>
+```
+
+## Reto
+
+Crea 5 custom Blade directives y un sistema de componentes reutilizables.
+
+## Recursos
+
+- [Documentacion: Extending Blade](https://laravel.com/docs/blade#extending-blade)

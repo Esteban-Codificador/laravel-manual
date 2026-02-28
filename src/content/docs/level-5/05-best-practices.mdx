@@ -1,0 +1,83 @@
+---
+title: "Best Practices y Standards"
+description: "Estandares de equipo, naming conventions, estructura de carpetas y code reviews"
+---
+
+# Best Practices y Standards
+
+## Naming Conventions en Laravel
+
+| Tipo | Convencion | Ejemplo |
+|------|-----------|---------|
+| Controller | Singular, PascalCase | `PostController` |
+| Model | Singular, PascalCase | `Post` |
+| Migration | snake_case descriptiva | `create_posts_table` |
+| Table | Plural, snake_case | `posts` |
+| Column | snake_case | `user_id`, `created_at` |
+| Method | camelCase | `getPublishedPosts()` |
+| Variable | camelCase | `$activeUsers` |
+| Route name | dot.notation | `posts.show` |
+| Config key | snake_case | `app.timezone` |
+| Trait | Adjetivo/Verbo PascalCase | `HasRoles`, `Searchable` |
+| Interface | PascalCase + suffix | `PaymentGatewayInterface` |
+| Event | Pasado PascalCase | `OrderPlaced` |
+| Job | Verbo PascalCase | `ProcessPayment` |
+| Notification | PascalCase | `InvoicePaid` |
+| Mailable | PascalCase | `WelcomeEmail` |
+
+## Estructura de Carpetas para Proyectos Grandes
+
+```
+app/
+├── Actions/           # Acciones atomicas (CreateOrder, PublishPost)
+├── Console/           # Comandos Artisan
+├── Contracts/         # Interfaces
+├── DTOs/              # Data Transfer Objects
+├── Events/
+├── Exceptions/
+├── Http/
+│   ├── Controllers/
+│   ├── Middleware/
+│   └── Requests/
+├── Jobs/
+├── Listeners/
+├── Mail/
+├── Models/
+├── Notifications/
+├── Observers/
+├── Policies/
+├── Repositories/
+├── Services/          # Logica de negocio
+└── Support/           # Helpers, traits, utilidades
+```
+
+## Estandares de Pull Request
+
+Un buen PR debe tener:
+- Titulo descriptivo con prefijo (feat, fix, refactor)
+- Descripcion de que cambia y por que
+- Screenshots si hay cambios de UI
+- Tests que cubran los cambios
+- Tamano razonable (menos de 400 lineas idealmente)
+
+## Code Review Checklist
+
+- [ ] El codigo es legible y autoexplicativo
+- [ ] No hay logica duplicada
+- [ ] Las queries estan optimizadas (sin N+1)
+- [ ] La validacion es completa
+- [ ] Los errores se manejan correctamente
+- [ ] Hay tests para los cambios
+- [ ] El naming es consistente con las convenciones
+- [ ] No hay hardcoded values (usar config/env)
+
+## Reto
+
+1. Documenta las convenciones de tu proyecto en un CONTRIBUTING.md
+2. Crea una plantilla de Pull Request para tu repositorio
+3. Configura linters automaticos con GitHub Actions
+
+## Recursos
+
+- [Laravel Best Practices](https://github.com/alexeymezenin/laravel-best-practices)
+- [PHP The Right Way](https://phptherightway.com)

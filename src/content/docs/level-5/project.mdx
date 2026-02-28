@@ -1,0 +1,82 @@
+---
+title: "Proyecto: Scalable Enterprise Platform"
+description: "Proyecto final del Level 5 — Plataforma empresarial escalable con arquitectura profesional"
+---
+
+# Proyecto Level 5: Scalable Enterprise Platform
+
+## Descripcion
+
+Construye una **plataforma de gestion de inventario y pedidos empresarial** que demuestre dominio de arquitectura, patrones de diseno, calidad de codigo y operaciones profesionales.
+
+## Requisitos Arquitectonicos
+
+### Estructura por Dominios
+- **Users**: Autenticacion, roles, permisos
+- **Products**: Catalogo, categorias, inventario
+- **Orders**: Pedidos, estados, historial
+- **Payments**: Procesamiento de pagos (Stripe test)
+- **Reports**: Reportes automaticos, exportaciones
+- **Notifications**: Multi-canal (email, database, broadcast)
+
+### Patrones Aplicados
+- Repository Pattern para acceso a datos
+- Service Pattern para logica de negocio
+- Strategy Pattern para calculo de envio/descuentos
+- Observer Pattern para side effects
+- Event-Driven para comunicacion entre dominios
+
+### SOLID
+- Controllers delgados (max 10 lineas por metodo)
+- Services con single responsibility
+- Interfaces para dependencias externas
+- Inyeccion de dependencias en toda la aplicacion
+
+## Requisitos Tecnicos
+
+| Area | Requisito |
+|------|-----------|
+| Arquitectura | Dominios separados con Service Providers |
+| API | Versionada (v1), documentada con Scribe |
+| Testing | Unit + Feature, 85%+ cobertura, mocks |
+| CI/CD | GitHub Actions: lint, phpstan, tests, deploy |
+| Performance | Cache estrategico, queries optimizadas |
+| DB | Indices, migrations, read/write consideration |
+| Queues | Jobs para emails, reportes, procesamiento |
+| Code Quality | Pint + PHPStan level 5+ sin errores |
+
+## Entregables
+
+1. **Repositorio Git** con historial limpio y PRs
+2. **README** con arquitectura, instalacion y decisiones
+3. **Diagrama de arquitectura** (dominios y sus relaciones)
+4. **Documentacion de API** generada con Scribe
+5. **CI/CD Pipeline** funcional en GitHub Actions
+6. **Tests** con 85%+ de cobertura
+7. **Plan de escalabilidad** (que harias con 10x usuarios)
+8. **Documento de decisiones arquitectonicas** (ADR)
+
+## Checklist de Competencias Senior
+
+- [ ] Tomo decisiones arquitectonicas y las justifico
+- [ ] Aplico SOLID sin sobre-ingenieria
+- [ ] Uso patrones de diseno donde realmente aportan valor
+- [ ] Mi codigo es testeable, mantenible y escalable
+- [ ] Implemento CI/CD profesional
+- [ ] Optimizo rendimiento con datos y metricas
+- [ ] Puedo hacer code review a otros desarrolladores
+- [ ] Documento decisiones tecnicas para el equipo
+- [ ] Pienso en escalabilidad desde el diseno
+- [ ] Puedo liderar tecnicamente un proyecto
+
+## Posibles Mejoras Futuras
+
+- Implementar CQRS para separar lectura/escritura
+- Agregar microservicios para dominios independientes
+- Implementar event sourcing para historial completo
+- Migrar a Kubernetes para orquestacion
+- Agregar observabilidad con OpenTelemetry
+
+---
+
+**Al completar este proyecto, has demostrado nivel Senior en Laravel.** Continua aprendiendo, contribuye al open source, comparte conocimiento y lidera equipos.

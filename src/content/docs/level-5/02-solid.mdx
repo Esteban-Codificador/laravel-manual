@@ -1,0 +1,71 @@
+---
+title: "SOLID en Laravel"
+description: "Principios SOLID aplicados en controladores, servicios, repositorios y jobs"
+---
+
+# SOLID en Laravel
+
+## S — Single Responsibility
+
+```php
+// MAL: Controller hace todo
+class OrderController extends Controller {
+    public function store(Request $request) {
+        // validacion + logica + emails + cache = 100 lineas
+    }
+}
+
+// BIEN: Cada pieza separada
+class OrderController extends Controller {
+    public function store(StoreOrderRequest $request, OrderService $service) {
+        $order = $service->placeOrder($request->user(), $request->validated());
+        return redirect()->route('orders.show', $order);
+    }
+}
+```
+
+## O — Open/Closed
+
+```php
+interface ReportExporter { public function export(Collection $data): string; }
+class CsvExporter implements ReportExporter { /* ... */ }
+class PdfExporter implements ReportExporter { /* ... */ }
+// Agregar ExcelExporter sin modificar codigo existente
+```
+
+## L — Liskov Substitution
+
+Las clases derivadas deben ser sustituibles por sus clases base sin romper el comportamiento.
+
+## I — Interface Segregation
+
+```php
+// MAL: interfaz monolitica
+interface UserServiceInterface { register(); login(); resetPassword(); generateReport(); }
+
+// BIEN: interfaces segregadas
+interface AuthServiceInterface { register(); login(); resetPassword(); }
+interface ReportServiceInterface { generateReport(); }
+```
+
+## D — Dependency Inversion
+
+```php
+// Depende de abstracciones
+class OrderService {
+    public function __construct(private readonly PaymentGatewayInterface $gateway) {}
+}
+
+// Service Provider conecta la abstraccion
+$this->app->bind(PaymentGatewayInterface::class, StripePaymentGateway::class);
+```
+
+## Reto
+
+1. Refactoriza un fat controller aplicando SRP
+2. Crea un sistema de exportacion usando OCP
+3. Reemplaza dependencias concretas por interfaces (DIP)
+
+## Recursos
+
+- [SOLID Principles in PHP](https://laracasts.com/series/solid-principles-in-php)

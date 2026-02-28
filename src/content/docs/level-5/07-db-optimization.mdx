@@ -1,0 +1,87 @@
+---
+title: "Optimizacion de Base de Datos"
+description: "Indexacion, EXPLAIN, optimizacion de queries y performance patterns"
+---
+
+# Optimizacion de Base de Datos
+
+## Indexacion Estrategica
+
+```php
+// Migracion con indices
+Schema::create('orders', function (Blueprint $table) {
+    $table->id();
+    $table->foreignId('user_id')->constrained();
+    $table->string('status');
+    $table->decimal('total', 12, 2);
+    $table->timestamps();
+
+    // Indices compuestos para queries frecuentes
+    $table->index(['user_id', 'status']);
+    $table->index(['status', 'created_at']);
+    $table->index('total');
+});
+```
+
+## EXPLAIN para Diagnostico
+
+```php
+// Ver plan de ejecucion
+DB::table('orders')
+    ->where('status', 'pending')
+    ->where('created_at', '>', now()->subMonth())
+    ->explain()
+    ->dd();
+```
+
+## Tecnicas de Optimizacion
+
+### Evitar SELECT *
+
+```php
+// MAL
+$users = User::all();
+
+// BIEN: Solo las columnas necesarias
+$users = User::select('id', 'name', 'email')->get();
+
+// Con relaciones
+$posts = Post::with('user:id,name')->select('id', 'title', 'user_id')->get();
+```
+
+### Chunking para Datos Masivos
+
+```php
+// Procesar millones de registros
+Post::where('published', true)
+    ->chunkById(1000, function ($posts) {
+        foreach ($posts as $post) {
+            $post->updateSearchIndex();
+        }
+    });
+```
+
+### Cursor Pagination
+
+```php
+// Mas eficiente que offset pagination para datasets grandes
+$posts = Post::orderBy('id', 'desc')->cursorPaginate(20);
+```
+
+### Avoid N+1 con preventLazyLoading
+
+```php
+// En AppServiceProvider (solo en desarrollo)
+Model::preventLazyLoading(! app()->isProduction());
+```
+
+## Reto
+
+1. Audita todas las queries de tu aplicacion con Debugbar
+2. Agrega indices a las 5 queries mas lentas
+3. Usa EXPLAIN para verificar que los indices se usan
+4. Reemplaza offset pagination por cursor donde aplique
+
+## Recursos
+
+- [Eloquent Performance Patterns](https://laravel.com/docs/eloquent#performance)

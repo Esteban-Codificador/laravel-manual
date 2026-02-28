@@ -1,0 +1,86 @@
+---
+title: "Elección de Stack: TALL vs VILT vs RILT"
+description: "Guía para elegir el stack frontend correcto según el tipo de proyecto"
+---
+
+# Elección de Stack
+
+Una de las decisiones más importantes como Full-Stack Developer es elegir el **stack de frontend** correcto para cada proyecto.
+
+## Los Tres Stacks Principales
+
+### TALL Stack
+**T**ailwind + **A**lpine.js + **L**aravel + **L**ivewire
+
+- Frontend reactivo sin JavaScript complejo
+- Ideal para proyectos donde el equipo domina PHP
+- No requiere build step para JS
+- Perfecto para dashboards, CRMs, admin panels
+
+### VILT Stack
+**V**ue + **I**nertia + **L**aravel + **T**ailwind
+
+- SPA moderna sin API separada
+- Vue.js como framework de componentes
+- Inertia conecta Laravel y Vue sin API REST
+- Buena documentación y comunidad
+
+### RILT Stack
+**R**eact + **I**nertia + **L**aravel + **T**ailwind
+
+- Similar a VILT pero con React
+- Ideal si el equipo ya conoce React
+- Ecosistema React más amplio (Next.js, React Native)
+- Mayor demanda laboral global
+
+## Tabla Comparativa
+
+| Criterio | TALL | VILT | RILT |
+|----------|------|------|------|
+| Curva de aprendizaje | Baja | Media | Media-Alta |
+| JavaScript requerido | Mínimo | Moderado | Alto |
+| SEO (con SSR) | Bueno | Bueno | Bueno |
+| SPA completa | No | Sí | Sí |
+| Interactividad | Media-Alta | Alta | Alta |
+| Performance percibida | Buena | Excelente | Excelente |
+| Ecosistema de componentes | Limitado | Amplio | Muy amplio |
+| Mobile (reuso de código) | No | Parcial | Sí (React Native) |
+| Testing frontend | Simple | Moderado | Complejo |
+| Ideal para | Admin panels, CRMs | Apps web medianas | Apps web complejas, SaaS |
+
+## Árbol de Decisión
+
+```
+¿Tu equipo domina solo PHP/Laravel?
+├── Sí → TALL Stack (Livewire + Alpine)
+└── No → ¿Necesitas mobile app con código compartido?
+    ├── Sí → RILT Stack (React, reuso en React Native)
+    └── No → ¿El equipo conoce Vue o React?
+        ├── Vue → VILT Stack
+        ├── React → RILT Stack
+        └── Ninguno → TALL Stack o VILT Stack
+```
+
+## ¿Y separar la API completamente?
+
+Si necesitas servir múltiples clientes (web, mobile, terceros), considera una **API REST pura** con frontend completamente separado. Inertia no es compatible con este patrón — es monolito con SPA integrada.
+
+```
+API separada → Múltiples clientes (web + mobile + third-party)
+Inertia → Monolito moderno (web only, backend y frontend juntos)
+```
+
+## Recomendación para este Roadmap
+
+Aprende **los tres stacks** a nivel funcional. Luego especialízate en uno según tu contexto laboral:
+
+- Si buscas empleo en empresas Laravel → TALL o VILT
+- Si quieres máxima versatilidad → RILT
+- Si priorizas velocidad de desarrollo → TALL
+
+## 🎯 Reto
+
+Para el siguiente módulo, elige un stack y justifica tu decisión para un proyecto tipo:
+1. Dashboard de métricas internas de una empresa
+2. E-commerce con catálogo público y panel admin
+3. SaaS con planes de suscripción y API pública

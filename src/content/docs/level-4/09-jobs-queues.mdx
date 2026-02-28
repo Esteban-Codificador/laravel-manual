@@ -1,0 +1,103 @@
+---
+title: "Jobs y Queues"
+description: "Procesamiento asincrono robusto y escalable con Laravel Queues"
+---
+
+# Jobs y Queues
+
+## Concepto
+
+Las colas permiten diferir tareas pesadas (enviar emails, procesar imagenes, generar reportes) para ejecutarlas en segundo plano.
+
+```
+Usuario -> Controller -> Dispatch Job -> Response inmediata
+                              |
+                              v
+                     Queue Worker procesa el Job en background
+```
+
+## Crear y Despachar Jobs
+
+```bash
+php artisan make:job ProcessImageUpload
+```
+
+```php
+class ProcessImageUpload implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 3;
+    public int $backoff = 60; // segundos entre reintentos
+
+    public function __construct(
+        public readonly Post $post,
+        public readonly string $imagePath,
+    ) {}
+
+    public function handle(): void
+    {
+        $image = Image::read(Storage::path($this->imagePath));
+
+        // Generar thumbnails
+        $image->scale(width: 300)->save(Storage::path("thumbs/{$this->post->id}_sm.jpg"));
+        $image->scale(width: 800)->save(Storage::path("thumbs/{$this->post->id}_md.jpg"));
+
+        $this->post->update(['thumbnails_generated' => true]);
+    }
+
+    public function failed(\Throwable $exception): void
+    {
+        Log::error("Failed to process image for post {$this->post->id}", [
+            'error' => $exception->getMessage(),
+        ]);
+    }
+}
+
+// Despachar
+ProcessImageUpload::dispatch($post, $imagePath);
+
+// Con delay
+ProcessImageUpload::dispatch($post, $imagePath)->delay(now()->addMinutes(5));
+
+// En cola especifica
+ProcessImageUpload::dispatch($post, $imagePath)->onQueue('images');
+```
+
+## Job Batching
+
+```php
+use Illuminate\Bus\Batch;
+use Illuminate\Support\Facades\Bus;
+
+$batch = Bus::batch([
+    new ProcessImage($image1),
+    new ProcessImage($image2),
+    new ProcessImage($image3),
+])
+->then(fn (Batch $batch) => Log::info('Batch completado'))
+->catch(fn (Batch $batch, \Throwable $e) => Log::error('Batch fallo'))
+->finally(fn (Batch $batch) => Log::info('Batch finalizado'))
+->dispatch();
+```
+
+## Ejecutar Workers
+
+```bash
+# Desarrollo
+php artisan queue:work
+
+# Produccion (con Supervisor)
+php artisan queue:work redis --queue=high,default,low --sleep=3 --tries=3
+```
+
+## Reto
+
+1. Crea un job que procese imagenes en background
+2. Implementa batching para procesar multiples archivos
+3. Configura Supervisor para mantener el worker activo
+4. Implementa manejo de jobs fallidos con retry
+
+## Recursos
+
+- [Documentacion: Queues](https://laravel.com/docs/queues)

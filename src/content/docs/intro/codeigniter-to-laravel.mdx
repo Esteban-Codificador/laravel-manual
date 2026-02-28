@@ -1,0 +1,71 @@
+---
+title: "De CodeIgniter a Laravel"
+description: "Mapeo mental de conceptos entre CodeIgniter y Laravel para acelerar tu transición"
+---
+
+# De CodeIgniter a Laravel
+
+Si vienes de CodeIgniter, ya tienes una base sólida en PHP y MVC. Laravel comparte muchos conceptos pero los implementa de forma más moderna y robusta. Esta guía te ayudará a mapear lo que ya sabes.
+
+## Mapeo de Conceptos
+
+| CodeIgniter | Laravel | Notas |
+|-------------|---------|-------|
+| `application/controllers/` | `app/Http/Controllers/` | Laravel usa namespaces PSR-4 |
+| `application/models/` | `app/Models/` | Eloquent ORM vs CI Active Record |
+| `application/views/` | `resources/views/` | Blade vs PHP puro |
+| `application/config/routes.php` | `routes/web.php` | Laravel tiene múltiples archivos de rutas |
+| `$this->load->model()` | Inyección de dependencias | Laravel usa el Service Container |
+| `$this->db->where()->get()` | `Model::where()->get()` | Eloquent es más expresivo |
+| `$this->load->library()` | `use App\Services\...` | Autoloading PSR-4 + Service Container |
+| `.htaccess` routing | `routes/*.php` | Sistema de rutas declarativo |
+| `$this->session->userdata()` | `session('key')` / `Auth::user()` | Helpers globales + facades |
+| Hooks | Middleware | Concepto similar, implementación superior |
+
+## Cambio de Mentalidad Clave
+
+### En CodeIgniter:
+```php
+// Cargas manuales, acoplamiento directo
+class UserController extends CI_Controller {
+    public function index() {
+        $this->load->model('User_model');
+        $users = $this->User_model->get_all();
+        $this->load->view('users/index', ['users' => $users]);
+    }
+}
+```
+
+### En Laravel:
+```php
+// Inyección de dependencias, Eloquent, Blade
+class UserController extends Controller {
+    public function index() {
+        $users = User::paginate(15);
+        return view('users.index', compact('users'));
+    }
+}
+```
+
+## Las 5 Diferencias Más Impactantes
+
+### 1. Eloquent ORM vs Active Record
+CodeIgniter usa un query builder simple. Laravel ofrece un ORM completo con relaciones, scopes, eventos, casting, y mucho más. Es un cambio radical en cómo interactúas con la base de datos.
+
+### 2. Artisan CLI
+Laravel incluye una herramienta de línea de comandos extremadamente poderosa. Desde generar código hasta ejecutar migraciones, colas, y tests — todo pasa por `php artisan`.
+
+### 3. Composer y Autoloading
+Mientras CodeIgniter (especialmente v3) dependía de autoloading manual, Laravel usa Composer nativamente con PSR-4. Todo está namespaced correctamente.
+
+### 4. Ecosystem Integrado
+Laravel viene con soluciones oficiales para colas (Queues), broadcasting, scheduling, testing, autenticación, y más. En CodeIgniter, cada una requiere integración manual.
+
+### 5. Service Container
+El contenedor de servicios de Laravel es el corazón del framework. Maneja la inyección de dependencias automáticamente — un concepto que en CodeIgniter simplemente no existe de forma nativa.
+
+## Consejo Final
+
+No intentes "programar CodeIgniter en Laravel". Abraza las convenciones de Laravel desde el día uno. La curva de aprendizaje inicial será mayor, pero la productividad a largo plazo es incomparable.
+
+Comienza con el **Level 1** para construir tu primer proyecto Laravel con bases correctas.

@@ -1,0 +1,83 @@
+---
+title: "Testing Avanzado"
+description: "Mocking, TDD profesional, test doubles y Laravel Dusk"
+---
+
+# Testing Avanzado
+
+## Mocking
+
+```php
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+
+test('it sends welcome email on registration', function () {
+    Mail::fake();
+
+    $this->post('/register', [
+        'name' => 'Test User',
+        'email' => 'test@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
+
+    Mail::assertSent(WelcomeEmail::class, function ($mail) {
+        return $mail->hasTo('test@example.com');
+    });
+});
+
+test('it handles api failure gracefully', function () {
+    Http::fake([
+        'api.external.com/*' => Http::response(['error' => 'timeout'], 500),
+    ]);
+
+    $response = $this->get('/dashboard');
+    $response->assertOk(); // La app no debe crashear
+});
+
+test('notifications are sent to subscribers', function () {
+    Notification::fake();
+
+    $post = Post::factory()->create();
+    $subscribers = User::factory()->count(3)->create();
+
+    PostPublished::dispatch($post);
+
+    Notification::assertSentTo($subscribers, NewPostNotification::class);
+});
+```
+
+## TDD Profesional
+
+```php
+// 1. RED: Escribe el test primero
+test('post can be published with scheduled date', function () {
+    $user = User::factory()->create();
+    $post = Post::factory()->for($user)->draft()->create();
+
+    $this->actingAs($user)
+        ->patch("/posts/{$post->id}/publish", [
+            'publish_at' => now()->addDay()->toISOString(),
+        ])
+        ->assertOk();
+
+    expect($post->fresh())
+        ->published->toBeFalse()
+        ->publish_at->not->toBeNull();
+});
+
+// 2. GREEN: Implementa el codigo minimo
+// 3. REFACTOR: Mejora sin romper tests
+```
+
+## Reto
+
+1. Escribe tests con mocks para emails, notificaciones y HTTP
+2. Practica TDD: escribe 5 tests antes del codigo
+3. Logra 90%+ de cobertura en tu modulo principal
+
+## Recursos
+
+- [Documentacion: Mocking](https://laravel.com/docs/mocking)
+- [Documentacion: Dusk](https://laravel.com/docs/dusk)

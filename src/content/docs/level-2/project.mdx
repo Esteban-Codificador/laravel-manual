@@ -1,0 +1,90 @@
+---
+title: "🎯 Proyecto: Simple CRM"
+description: "Proyecto integrador del Level 2 — Sistema CRM con roles, API, notificaciones y testing"
+---
+
+# 🎯 Proyecto Level 2: Simple CRM
+
+## Descripción
+
+Construye un **Sistema CRM (Customer Relationship Management)** simplificado que integre todos los conceptos del Level 2. Este proyecto debe demostrar que puedes construir aplicaciones profesionales listas para producción.
+
+## Requisitos Funcionales
+
+### Autenticación y Autorización
+- Login / Registro / Logout
+- Verificación de email
+- Roles: Admin, Manager, Agent
+- Permisos granulares por rol usando Policies
+
+### Gestión de Contactos
+- CRUD completo de contactos (nombre, email, teléfono, empresa, notas)
+- Relaciones polimórficas para notas (contactos y empresas pueden tener notas)
+- Soft deletes con vista de papelera y restauración
+- Filtros por empresa, fecha de creación, estado
+- Búsqueda por nombre/email
+
+### Gestión de Empresas
+- CRUD de empresas
+- Relación HasMany con contactos
+- Logo de empresa (upload de imagen)
+
+### API REST
+- Endpoints para contactos y empresas protegidos con Sanctum
+- API Resources con paginación
+- Manejo de errores consistente (401, 403, 404, 422)
+
+### Notificaciones
+- Email de bienvenida al crear un contacto
+- Notificación en BD cuando se asigna un contacto a un agent
+- Vista de notificaciones del usuario
+
+### Multi-idioma
+- Interfaz en español e inglés
+- Selector de idioma persistente
+
+## Requisitos Técnicos
+
+| Área | Requisito |
+|------|-----------|
+| Seeders/Factories | Datos de prueba realistas para todos los modelos |
+| Query Scopes | Al menos 3 scopes reutilizables |
+| Middleware | Custom middleware para verificar roles |
+| Logging | Log de acciones críticas (crear, eliminar, asignar) |
+| Excepciones | Al menos 1 excepción personalizada |
+| Testing | Mínimo 15 tests cubriendo auth, CRUD, API y permisos |
+| Git | Flujo con ramas feature, mínimo 20 commits descriptivos |
+
+## Estructura de BD
+
+```
+users (id, name, email, password, role, timestamps)
+companies (id, name, logo, website, phone, timestamps, soft_deletes)
+contacts (id, user_id FK, company_id FK, first_name, last_name,
+          email, phone, status, timestamps, soft_deletes)
+notes (id, user_id FK, notable_type, notable_id, body, timestamps)
+```
+
+## Retos Adicionales
+
+- Implementar exportación CSV de contactos
+- Agregar dashboard con estadísticas (total contactos, por empresa, por agente)
+- Implementar asignación masiva de contactos
+- Agregar historial de actividad por contacto
+
+## Checklist de Validación
+
+- [ ] Autenticación con 3 roles funciona correctamente
+- [ ] Policies restringen acceso según rol
+- [ ] CRUD de contactos y empresas completo
+- [ ] Soft deletes con papelera y restauración
+- [ ] API REST con Sanctum funciona desde Postman
+- [ ] Notificaciones por email y BD se envían
+- [ ] Multi-idioma funciona con selector
+- [ ] Al menos 15 tests pasan con `php artisan test`
+- [ ] Seeders generan datos realistas
+- [ ] Logging registra acciones críticas
+- [ ] Repositorio Git con flujo de ramas profesional
+- [ ] README documenta instalación y configuración
+
+Al completar este proyecto, estarás listo para el **Level 3: Full-Stack Developer**.

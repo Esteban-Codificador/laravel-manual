@@ -1,0 +1,109 @@
+---
+title: "Frontend Moderno con Laravel"
+description: "Tailwind CSS, Vite, diseño responsive y componentización de UI"
+---
+
+# Frontend Moderno con Laravel
+
+## Tailwind CSS
+
+Tailwind es un framework CSS utility-first que Laravel adopta como estándar. En lugar de clases semánticas como `.btn-primary`, usas utilidades atómicas.
+
+### Configuración con Vite
+
+```bash
+npm install -D tailwindcss @tailwindcss/vite
+```
+
+```js
+// vite.config.js
+import tailwindcss from '@tailwindcss/vite'
+
+export default defineConfig({
+    plugins: [
+        laravel({ input: ['resources/css/app.css', 'resources/js/app.js'] }),
+        tailwindcss(),
+    ],
+});
+```
+
+```css
+/* resources/css/app.css */
+@import "tailwindcss";
+```
+
+### Ejemplo Práctico
+
+```blade
+<div class="min-h-screen bg-gray-100">
+    <nav class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+            <a href="/" class="text-xl font-bold text-indigo-600">MiApp</a>
+            <div class="flex gap-4">
+                <a href="/posts" class="text-gray-600 hover:text-gray-900">Blog</a>
+                @auth
+                    <a href="/dashboard" class="text-gray-600 hover:text-gray-900">Dashboard</a>
+                @endauth
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        {{ $slot }}
+    </main>
+</div>
+```
+
+### Componente Blade con Tailwind
+
+```blade
+{{-- components/card.blade.php --}}
+@props(['title', 'description' => null])
+
+<div {{ $attributes->merge(['class' => 'bg-white rounded-lg shadow-md p-6']) }}>
+    <h3 class="text-lg font-semibold text-gray-900">{{ $title }}</h3>
+    @if($description)
+        <p class="mt-2 text-gray-600">{{ $description }}</p>
+    @endif
+    @if($slot->isNotEmpty())
+        <div class="mt-4">{{ $slot }}</div>
+    @endif
+</div>
+
+{{-- Uso --}}
+<x-card title="Estadísticas" description="Resumen del mes">
+    <p class="text-3xl font-bold text-indigo-600">1,234</p>
+</x-card>
+```
+
+## Dark Mode
+
+```blade
+{{-- Soporte para dark mode --}}
+<div class="bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100">
+    <h1 class="text-2xl font-bold">Funciona en ambos modos</h1>
+</div>
+```
+
+## Responsive Design
+
+```blade
+{{-- Grid que se adapta al tamaño de pantalla --}}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    @foreach($posts as $post)
+        <x-post-card :post="$post" />
+    @endforeach
+</div>
+```
+
+## 🎯 Reto
+
+1. Rediseña completamente el blog del Level 1 con Tailwind
+2. Crea un sistema de componentes Blade reutilizables (card, button, alert, modal)
+3. Implementa responsive design y dark mode
+4. Crea un dashboard con grid de estadísticas
+
+## Recursos
+
+- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
+- [Vite with Laravel](https://laravel.com/docs/vite)

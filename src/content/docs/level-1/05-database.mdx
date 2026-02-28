@@ -1,0 +1,280 @@
+---
+title: "Base de Datos y Eloquent"
+description: "Migraciones, Eloquent ORM, relaciones y Query Builder — la columna vertebral de Laravel"
+---
+
+# Base de Datos y Eloquent
+
+La capa de datos es donde Laravel brilla con más fuerza. Eloquent ORM transforma la forma en que interactúas con la base de datos comparado con el Active Record básico de CodeIgniter.
+
+## Migraciones
+
+Las migraciones son **control de versiones para tu base de datos**. En lugar de ejecutar SQL manualmente, defines cambios en PHP:
+
+```bash
+php artisan make:migration create_posts_table
+```
+
+```php
+// database/migrations/2024_01_15_create_posts_table.php
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('posts', function (Blueprint $table) {
+            $table->id();                              // BIGINT AUTO_INCREMENT
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->string('title');                    // VARCHAR(255)
+            $table->string('slug')->unique();
+            $table->text('body');
+            $table->string('image')->nullable();
+            $table->boolean('published')->default(false);
+            $table->timestamp('published_at')->nullable();
+            $table->timestamps();                      // created_at + updated_at
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('posts');
+    }
+};
+```
+
+```bash
+# Ejecutar migraciones
+php artisan migrate
+
+# Revertir última migración
+php artisan migrate:rollback
+
+# Revertir TODO y volver a migrar
+php artisan migrate:fresh          # ⚠️ Borra toda la BD
+
+# Ver estado
+php artisan migrate:status
+```
+
+### 🔄 En CodeIgniter
+CI3 tenía migraciones muy básicas con SQL raw. Laravel ofrece un Schema Builder expresivo con soporte completo para foreign keys, índices y modificadores.
+
+## Eloquent ORM
+
+Cada tabla tiene un **Modelo** correspondiente:
+
+```bash
+php artisan make:model Post
+```
+
+```php
+// app/Models/Post.php
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Post extends Model
+{
+    protected $fillable = [
+        'title', 'slug', 'body', 'image', 'published', 'published_at'
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'published' => 'boolean',
+            'published_at' => 'datetime',
+        ];
+    }
+
+    // Relación: Un post pertenece a un usuario
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}
+```
+
+### Operaciones CRUD con Eloquent
+
+```php
+// CREAR
+$post = Post::create([
+    'title' => 'Mi primer post',
+    'slug' => 'mi-primer-post',
+    'body' => 'Contenido del post...',
+    'user_id' => auth()->id(),
+]);
+
+// LEER
+$posts = Post::all();                          // Todos
+$post = Post::find(1);                         // Por ID
+$post = Post::findOrFail(1);                   // 404 si no existe
+$posts = Post::where('published', true)->get(); // Con condición
+$post = Post::where('slug', $slug)->firstOrFail();
+
+// ACTUALIZAR
+$post->update(['title' => 'Título actualizado']);
+
+// o campo por campo
+$post->title = 'Nuevo título';
+$post->save();
+
+// ELIMINAR
+$post->delete();
+Post::destroy(1);              // Por ID
+Post::destroy([1, 2, 3]);     // Múltiples
+```
+
+### 🔄 Comparación con CodeIgniter
+
+```php
+// CodeIgniter Active Record
+$this->db->where('published', 1);
+$query = $this->db->get('posts');
+$posts = $query->result();
+
+// Laravel Eloquent
+$posts = Post::where('published', true)->get();
+```
+
+## Relaciones
+
+### HasMany / BelongsTo
+
+```php
+// User tiene muchos Posts
+class User extends Authenticatable
+{
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+}
+
+// Post pertenece a User
+class Post extends Model
+{
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}
+
+// Uso
+$user->posts;                  // Collection de posts del usuario
+$post->user;                   // El autor del post
+$user->posts()->create([...]);  // Crear post asociado
+```
+
+### HasOne
+
+```php
+class User extends Authenticatable
+{
+    public function profile(): HasOne
+    {
+        return $this->hasOne(Profile::class);
+    }
+}
+```
+
+### BelongsToMany (Many to Many)
+
+```php
+// Post tiene muchos Tags y viceversa
+class Post extends Model
+{
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class);
+        // Requiere tabla pivot: post_tag
+    }
+}
+
+// Uso
+$post->tags;
+$post->tags()->attach($tagId);
+$post->tags()->detach($tagId);
+$post->tags()->sync([1, 2, 3]);
+```
+
+## El Problema N+1
+
+Uno de los errores más comunes en Eloquent:
+
+```php
+// ❌ PROBLEMA N+1: 1 query para posts + N queries para users
+$posts = Post::all();
+@foreach($posts as $post)
+    {{ $post->user->name }}  // Ejecuta query por cada post
+@endforeach
+
+// ✅ SOLUCIÓN: Eager Loading
+$posts = Post::with('user')->get();
+// Solo 2 queries: SELECT * FROM posts + SELECT * FROM users WHERE id IN (...)
+
+// Eager Loading múltiple
+$posts = Post::with(['user', 'tags', 'comments'])->get();
+
+// Eager Loading anidado
+$posts = Post::with('comments.user')->get();
+```
+
+📌 **Siempre usa `with()` cuando vayas a acceder a relaciones en un loop.** Instala Laravel Debugbar para detectar queries N+1.
+
+## Query Builder
+
+Para queries más complejas donde Eloquent puede ser verboso:
+
+```php
+use Illuminate\Support\Facades\DB;
+
+// Query Builder directo
+$users = DB::table('users')
+    ->join('posts', 'users.id', '=', 'posts.user_id')
+    ->select('users.name', DB::raw('COUNT(posts.id) as total_posts'))
+    ->groupBy('users.name')
+    ->having('total_posts', '>', 5)
+    ->get();
+
+// Subqueries
+$latestPosts = Post::select('user_id', DB::raw('MAX(created_at) as last_post'))
+    ->groupBy('user_id');
+
+$users = User::joinSub($latestPosts, 'latest_posts', function ($join) {
+    $join->on('users.id', '=', 'latest_posts.user_id');
+})->get();
+```
+
+## Paginación
+
+```php
+// En el controlador
+$posts = Post::with('user')->latest()->paginate(15);
+
+// En Blade
+@foreach($posts as $post)
+    {{-- renderizar post --}}
+@endforeach
+
+{{ $posts->links() }}  {{-- Links de paginación automáticos --}}
+```
+
+## 🎯 Reto Práctico
+
+1. Crea las migraciones para `posts`, `categories` y la tabla pivot `category_post`
+2. Define los modelos con todas las relaciones
+3. Usa `php artisan tinker` para crear datos y probar relaciones
+4. Implementa eager loading en el controlador
+5. Verifica con Debugbar que no haya queries N+1
+
+## Recursos
+
+- [Documentación: Migrations](https://laravel.com/docs/migrations)
+- [Documentación: Eloquent](https://laravel.com/docs/eloquent)
+- [Documentación: Eloquent Relationships](https://laravel.com/docs/eloquent-relationships)

@@ -1,0 +1,141 @@
+---
+title: "RILT Stack (React + Inertia)"
+description: "Integra React con Laravel usando Inertia.js para SPAs modernas"
+---
+
+# RILT Stack: React + Inertia + Laravel + Tailwind
+
+## Instalación
+
+```bash
+composer require laravel/breeze --dev
+php artisan breeze:install react
+npm install && npm run dev
+```
+
+## Componentes React con Inertia
+
+```jsx
+// resources/js/Pages/Posts/Index.jsx
+import { Head, Link } from '@inertiajs/react'
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout'
+
+export default function Index({ posts }) {
+    return (
+        <AuthenticatedLayout>
+            <Head title="Posts" />
+
+            <div className="max-w-7xl mx-auto py-6 px-4">
+                <div className="flex justify-between items-center mb-6">
+                    <h1 className="text-2xl font-bold">Posts</h1>
+                    <Link
+                        href={route('posts.create')}
+                        className="bg-indigo-600 text-white px-4 py-2 rounded-lg"
+                    >
+                        Nuevo Post
+                    </Link>
+                </div>
+
+                <div className="space-y-4">
+                    {posts.data.map((post) => (
+                        <div key={post.id} className="bg-white p-6 rounded-lg shadow">
+                            <h2 className="text-xl font-semibold">
+                                <Link
+                                    href={route('posts.show', post.id)}
+                                    className="hover:text-indigo-600"
+                                >
+                                    {post.title}
+                                </Link>
+                            </h2>
+                            <p className="text-gray-500 mt-1">
+                                Por {post.author} · {post.date}
+                            </p>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </AuthenticatedLayout>
+    )
+}
+```
+
+## Formularios con useForm (React)
+
+```jsx
+// resources/js/Pages/Posts/Create.jsx
+import { useForm } from '@inertiajs/react'
+
+export default function Create() {
+    const { data, setData, post, processing, errors } = useForm({
+        title: '',
+        body: '',
+    })
+
+    const handleSubmit = (e) => {
+        e.preventDefault()
+        post(route('posts.store'))
+    }
+
+    return (
+        <form onSubmit={handleSubmit} className="max-w-2xl mx-auto py-6 px-4">
+            <div className="mb-4">
+                <label className="block text-sm font-medium mb-1">Título</label>
+                <input
+                    type="text"
+                    value={data.title}
+                    onChange={(e) => setData('title', e.target.value)}
+                    className="w-full border rounded-lg px-3 py-2"
+                />
+                {errors.title && (
+                    <p className="text-red-500 text-sm mt-1">{errors.title}</p>
+                )}
+            </div>
+
+            <div className="mb-4">
+                <label className="block text-sm font-medium mb-1">Contenido</label>
+                <textarea
+                    value={data.body}
+                    onChange={(e) => setData('body', e.target.value)}
+                    rows={8}
+                    className="w-full border rounded-lg px-3 py-2"
+                />
+                {errors.body && (
+                    <p className="text-red-500 text-sm mt-1">{errors.body}</p>
+                )}
+            </div>
+
+            <button
+                type="submit"
+                disabled={processing}
+                className="bg-indigo-600 text-white px-6 py-2 rounded-lg disabled:opacity-50"
+            >
+                {processing ? 'Guardando...' : 'Publicar'}
+            </button>
+        </form>
+    )
+}
+```
+
+## Vue vs React: Diferencias Clave con Inertia
+
+| Aspecto | Vue + Inertia | React + Inertia |
+|---------|---------------|-----------------|
+| Templates | `<template>` HTML | JSX en función |
+| Reactividad | `v-model` bidireccional | `useState` + onChange |
+| Forms | `useForm()` similar | `useForm()` similar |
+| State | `ref()` / `reactive()` | `useState()` |
+| Lifecycle | `onMounted()` | `useEffect()` |
+
+El controlador Laravel es **idéntico** para ambos. Solo cambia el componente frontend.
+
+## 🎯 Reto
+
+1. Instala Breeze con React e implementa el mismo CRUD que harías con Vue
+2. Compara la experiencia de desarrollo entre Vue y React
+3. Implementa un componente de tabla con ordenamiento y filtros
+4. Decide cuál stack prefieres y documenta por qué
+
+## Recursos
+
+- [React Documentation](https://react.dev)
+- [Inertia.js React Adapter](https://inertiajs.com/client-side-setup)

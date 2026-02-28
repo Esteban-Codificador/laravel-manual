@@ -1,0 +1,71 @@
+---
+title: "Artisan Commands y Task Scheduling"
+description: "Comandos personalizados y automatizacion de tareas recurrentes"
+---
+
+# Artisan Commands y Task Scheduling
+
+## Comandos Artisan Personalizados
+
+```bash
+php artisan make:command SendWeeklyReport
+```
+
+```php
+class SendWeeklyReport extends Command
+{
+    protected $signature = 'report:weekly {--email= : Email destinatario}';
+    protected $description = 'Enviar reporte semanal de actividad';
+
+    public function handle(): int
+    {
+        $email = $this->option('email') ?? config('app.admin_email');
+
+        $this->info('Generando reporte...');
+
+        $stats = [
+            'new_users' => User::where('created_at', '>=', now()->subWeek())->count(),
+            'new_posts' => Post::where('created_at', '>=', now()->subWeek())->count(),
+        ];
+
+        Mail::to($email)->send(new WeeklyReport($stats));
+
+        $this->info("Reporte enviado a {$email}");
+        return Command::SUCCESS;
+    }
+}
+```
+
+## Task Scheduling
+
+```php
+// routes/console.php
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('report:weekly')->weeklyOn(1, '8:00');
+Schedule::command('telescope:prune')->daily();
+Schedule::command('cache:clear-expired')->hourly();
+
+Schedule::call(function () {
+    DB::table('recent_views')->where('created_at', '<', now()->subDay())->delete();
+})->daily()->name('cleanup-views')->withoutOverlapping();
+```
+
+```bash
+# Ejecutar scheduler (cron job en servidor)
+* * * * * cd /path-to-project && php artisan schedule:run >> /dev/null 2>&1
+
+# En desarrollo
+php artisan schedule:work
+```
+
+## Reto
+
+1. Crea un comando que genere un reporte y lo envie por email
+2. Programa una tarea que limpie registros antiguos diariamente
+3. Implementa un comando con progress bar para procesar datos masivos
+
+## Recursos
+
+- [Documentacion: Artisan Commands](https://laravel.com/docs/artisan)
+- [Documentacion: Task Scheduling](https://laravel.com/docs/scheduling)

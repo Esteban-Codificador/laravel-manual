@@ -1,0 +1,225 @@
+---
+title: "Instalación y Configuración Inicial"
+description: "Configura tu entorno de desarrollo Laravel correctamente desde el primer día"
+---
+
+# Instalación y Configuración Inicial
+
+## Entorno de Desarrollo
+
+Antes de escribir una sola línea de código Laravel, necesitas un entorno correctamente configurado.
+
+### Requisitos del Sistema
+
+- **PHP 8.2+** con extensiones: OpenSSL, PDO, Mbstring, Tokenizer, XML, Ctype, JSON, BCMath
+- **Composer 2.x** — Gestor de dependencias PHP
+- **Node.js 18+** y npm — Para assets frontend
+- **Base de datos** — MySQL 8.0+, PostgreSQL 15+, o SQLite
+
+### Opciones de Instalación
+
+#### Opción 1: Laravel Installer (Recomendada)
+
+```bash
+# Instalar el instalador global
+composer global require laravel/installer
+
+# Crear nuevo proyecto
+laravel new mi-blog
+
+# El instalador te preguntará:
+# - Starter kit (None, Breeze, Jetstream)
+# - Framework de testing (PHPUnit, Pest)
+# - Base de datos (SQLite, MySQL, PostgreSQL, SQL Server)
+# - Ejecutar migraciones iniciales
+```
+
+#### Opción 2: Composer Create-Project
+
+```bash
+composer create-project laravel/laravel mi-blog
+cd mi-blog
+php artisan serve
+```
+
+#### Opción 3: Laravel Sail (Docker)
+
+```bash
+curl -s "https://laravel.build/mi-blog" | bash
+cd mi-blog
+./vendor/bin/sail up
+```
+
+### 🔄 Comparación con CodeIgniter
+
+| Aspecto | CodeIgniter | Laravel |
+|---------|-------------|---------|
+| Instalación | Descarga ZIP o Composer | Siempre Composer |
+| Configuración | `application/config/` | `.env` + `config/` |
+| Servidor | Apache con `.htaccess` | `php artisan serve` o Herd/Valet |
+| Dependencias | Manual o Composer | Composer nativo |
+
+## Estructura del Proyecto
+
+```
+mi-blog/
+├── app/                    # Código principal de la aplicación
+│   ├── Http/
+│   │   ├── Controllers/    # Controladores
+│   │   └── Middleware/      # Middleware
+│   ├── Models/             # Modelos Eloquent
+│   └── Providers/          # Service Providers
+├── bootstrap/              # Bootstrapping del framework
+├── config/                 # Archivos de configuración
+├── database/
+│   ├── factories/          # Factories para testing
+│   ├── migrations/         # Migraciones de BD
+│   └── seeders/            # Seeders de datos
+├── public/                 # Document root (index.php, assets)
+├── resources/
+│   ├── css/                # Archivos CSS
+│   ├── js/                 # Archivos JavaScript
+│   └── views/              # Plantillas Blade
+├── routes/
+│   ├── web.php             # Rutas web
+│   ├── api.php             # Rutas API
+│   └── console.php         # Comandos Artisan
+├── storage/                # Cache, logs, archivos subidos
+├── tests/                  # Tests automatizados
+├── .env                    # Variables de entorno (NO commitear)
+├── .env.example            # Plantilla de .env
+├── artisan                 # CLI de Laravel
+├── composer.json           # Dependencias PHP
+└── package.json            # Dependencias Node.js
+```
+
+### Carpetas Clave
+
+**`app/`** — Aquí vive tu código. A diferencia de CodeIgniter donde todo está en `application/`, Laravel organiza por responsabilidad usando namespaces PSR-4.
+
+**`config/`** — Cada archivo retorna un array de configuración. Nunca hardcodees valores — usa el archivo `.env`:
+
+```php
+// config/database.php — Lee del .env
+'mysql' => [
+    'host' => env('DB_HOST', '127.0.0.1'),
+    'database' => env('DB_DATABASE', 'laravel'),
+    'username' => env('DB_USERNAME', 'root'),
+    'password' => env('DB_PASSWORD', ''),
+],
+```
+
+**`routes/`** — En CodeIgniter las rutas son opcionales. En Laravel, **todo pasa por el router**:
+
+```php
+// routes/web.php
+Route::get('/', function () {
+    return view('welcome');
+});
+```
+
+## El archivo .env
+
+Laravel usa **dotenv** para manejar configuración específica del entorno. Este archivo NUNCA se commitea a Git.
+
+```env
+APP_NAME="Mi Blog"
+APP_ENV=local
+APP_KEY=base64:...
+APP_DEBUG=true
+APP_URL=http://localhost:8000
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=mi_blog
+DB_USERNAME=root
+DB_PASSWORD=
+
+MAIL_MAILER=log
+```
+
+📌 **Importante**: Después de modificar el `.env`, a veces necesitas limpiar caché:
+
+```bash
+php artisan config:clear
+```
+
+## Artisan: Tu Mejor Amigo
+
+Artisan es la interfaz de línea de comandos de Laravel. Úsala para todo:
+
+```bash
+# Ver todos los comandos disponibles
+php artisan list
+
+# Generar código
+php artisan make:controller PostController
+php artisan make:model Post -m        # -m crea migración
+php artisan make:model Post -mfc      # modelo + migración + factory + controller
+
+# Base de datos
+php artisan migrate                   # Ejecutar migraciones
+php artisan migrate:rollback          # Revertir última migración
+php artisan db:seed                   # Ejecutar seeders
+
+# Desarrollo
+php artisan serve                     # Servidor de desarrollo
+php artisan tinker                    # REPL interactivo
+php artisan route:list                # Ver todas las rutas
+
+# Cache
+php artisan cache:clear
+php artisan config:clear
+php artisan view:clear
+```
+
+### 🔄 En CodeIgniter no existe equivalente
+CodeIgniter no tiene CLI integrado. En Laravel, Artisan acelera tremendamente el flujo de trabajo.
+
+## Laravel Starter Kits
+
+Laravel ofrece starter kits oficiales que pre-configuran autenticación y frontend:
+
+### Laravel Breeze
+El más simple. Incluye login, registro, reset de password con implementación mínima. Perfecto para aprender.
+
+```bash
+composer require laravel/breeze --dev
+php artisan breeze:install
+# Elige: Blade, Vue, React, o API
+npm install && npm run dev
+php artisan migrate
+```
+
+### Laravel Jetstream
+M�s completo. Incluye teams, two-factor auth, API tokens, profile management.
+
+Para este roadmap, recomendamos empezar **sin starter kit** para entender cada pieza, y luego usar **Breeze** cuando necesites velocidad.
+
+## Verificación de Instalación
+
+```bash
+# Iniciar servidor
+php artisan serve
+
+# Visitar http://localhost:8000
+# Deberías ver la página de bienvenida de Laravel
+
+# Verificar conexión a BD
+php artisan migrate:status
+```
+
+## 🎯 Reto Práctico
+
+1. Crea un nuevo proyecto Laravel llamado `mi-blog`
+2. Configura la conexión a tu base de datos en `.env`
+3. Ejecuta las migraciones iniciales
+4. Explora la estructura de carpetas y familiarízate con cada directorio
+5. Ejecuta `php artisan tinker` y prueba: `config('app.name')`
+
+## Recursos
+
+- [Documentación oficial: Instalación](https://laravel.com/docs/installation)
+- [Laravel Starter Kits](https://laravel.com/docs/starter-kits)
+- [Laravel Herd](https://herd.laravel.com) — Entorno de desarrollo para macOS y Windows

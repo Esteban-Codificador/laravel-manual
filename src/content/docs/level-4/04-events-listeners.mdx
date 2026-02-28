@@ -1,0 +1,79 @@
+---
+title: "Eventos y Listeners"
+description: "Arquitectura orientada a eventos para sistemas desacoplados"
+---
+
+# Eventos y Listeners
+
+## Concepto
+
+Los eventos permiten desacoplar acciones de sus consecuencias. Cuando algo sucede (evento), diferentes partes del sistema pueden reaccionar (listeners).
+
+```bash
+php artisan make:event PostPublished
+php artisan make:listener SendPostNotification --event=PostPublished
+php artisan make:listener UpdateSearchIndex --event=PostPublished
+```
+
+```php
+// app/Events/PostPublished.php
+class PostPublished
+{
+    use Dispatchable, InteractsWithSockets, SerializesModels;
+
+    public function __construct(
+        public readonly Post $post
+    ) {}
+}
+
+// app/Listeners/SendPostNotification.php
+class SendPostNotification implements ShouldQueue
+{
+    public function handle(PostPublished $event): void
+    {
+        $subscribers = $event->post->user->subscribers;
+        Notification::send($subscribers, new NewPostNotification($event->post));
+    }
+}
+
+// app/Listeners/UpdateSearchIndex.php
+class UpdateSearchIndex implements ShouldQueue
+{
+    public function handle(PostPublished $event): void
+    {
+        $event->post->searchable();
+    }
+}
+
+// Disparar el evento
+PostPublished::dispatch($post);
+// o
+event(new PostPublished($post));
+```
+
+## Registro de Listeners
+
+```php
+// AppServiceProvider o EventServiceProvider
+use Illuminate\Support\Facades\Event;
+
+Event::listen(PostPublished::class, SendPostNotification::class);
+Event::listen(PostPublished::class, UpdateSearchIndex::class);
+```
+
+## Buenas Practicas
+
+- Usa eventos para efectos secundarios (notificaciones, logs, cache)
+- No abuses de eventos para logica core del dominio
+- Haz listeners queueable para operaciones pesadas
+- Documenta que eventos existen y que listeners tienen
+
+## Reto
+
+1. Implementa un sistema de eventos para el ciclo de vida de un Post
+2. Crea listeners que se ejecuten en cola
+3. Agrega un listener que registre actividad en log
+
+## Recursos
+
+- [Documentacion: Events](https://laravel.com/docs/events)

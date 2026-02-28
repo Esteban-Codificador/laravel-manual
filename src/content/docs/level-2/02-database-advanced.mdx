@@ -1,0 +1,310 @@
+---
+title: "Database Avanzado"
+description: "Seeders, factories, query scopes, relaciones polimórficas, accessors/mutators y soft deletes"
+---
+
+# Database Avanzado
+
+Este módulo lleva tu conocimiento de Eloquent al siguiente nivel con técnicas que necesitarás en cualquier proyecto profesional.
+
+## Seeders y Factories
+
+### Factories: Datos Falsos para Testing y Desarrollo
+
+```bash
+php artisan make:factory PostFactory
+```
+
+```php
+// database/factories/PostFactory.php
+namespace Database\Factories;
+
+use App\Models\User;
+use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
+
+class PostFactory extends Factory
+{
+    public function definition(): array
+    {
+        $title = fake()->sentence();
+
+        return [
+            'user_id' => User::factory(),
+            'title' => $title,
+            'slug' => Str::slug($title),
+            'body' => fake()->paragraphs(5, true),
+            'published' => fake()->boolean(70),
+            'published_at' => fake()->optional()->dateTimeThisYear(),
+        ];
+    }
+
+    // Estados personalizados
+    public function published(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'published' => true,
+            'published_at' => now(),
+        ]);
+    }
+
+    public function draft(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'published' => false,
+            'published_at' => null,
+        ]);
+    }
+}
+```
+
+### Seeders
+
+```bash
+php artisan make:seeder PostSeeder
+```
+
+```php
+// database/seeders/PostSeeder.php
+class PostSeeder extends Seeder
+{
+    public function run(): void
+    {
+        // Crear un admin con posts
+        $admin = User::factory()->create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+        ]);
+
+        Post::factory()
+            ->count(20)
+            ->for($admin)
+            ->published()
+            ->create();
+
+        // Crear 5 usuarios con 3 posts cada uno
+        User::factory()
+            ->count(5)
+            ->has(Post::factory()->count(3))
+            ->create();
+    }
+}
+
+// database/seeders/DatabaseSeeder.php
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $this->call([
+            PostSeeder::class,
+        ]);
+    }
+}
+```
+
+```bash
+php artisan db:seed
+php artisan migrate:fresh --seed  # Reset + seed
+```
+
+## Query Scopes
+
+Los scopes encapsulan condiciones de query frecuentes dentro del modelo:
+
+```php
+class Post extends Model
+{
+    // Scope local
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('published', true)
+                     ->whereNotNull('published_at');
+    }
+
+    public function scopeByAuthor(Builder $query, User $user): Builder
+    {
+        return $query->where('user_id', $user->id);
+    }
+
+    public function scopeRecent(Builder $query, int $days = 7): Builder
+    {
+        return $query->where('created_at', '>=', now()->subDays($days));
+    }
+}
+
+// Uso — limpio y expresivo
+$posts = Post::published()->recent(30)->paginate(10);
+$myPosts = Post::byAuthor(auth()->user())->latest()->get();
+```
+
+### 🔄 En CodeIgniter
+CI no tiene concepto de scopes. Repetirías las mismas condiciones WHERE en cada método del modelo.
+
+## Relaciones Polimórficas
+
+Permiten que un modelo pertenezca a múltiples modelos con una sola relación:
+
+```php
+// Un Comment puede pertenecer a un Post O a un Video
+// Tabla: comments (commentable_type, commentable_id)
+
+class Comment extends Model
+{
+    public function commentable(): MorphTo
+    {
+        return $this->morphTo();
+    }
+}
+
+class Post extends Model
+{
+    public function comments(): MorphMany
+    {
+        return $this->morphMany(Comment::class, 'commentable');
+    }
+}
+
+class Video extends Model
+{
+    public function comments(): MorphMany
+    {
+        return $this->morphMany(Comment::class, 'commentable');
+    }
+}
+
+// Uso
+$post->comments;         // Comentarios del post
+$video->comments;        // Comentarios del video
+$comment->commentable;   // El post o video padre
+```
+
+### Migración para Polimórfica
+
+```php
+Schema::create('comments', function (Blueprint $table) {
+    $table->id();
+    $table->text('body');
+    $table->morphs('commentable');  // Crea commentable_type + commentable_id
+    $table->foreignId('user_id')->constrained();
+    $table->timestamps();
+});
+```
+
+## Accessors y Mutators
+
+Transforman valores al leer o escribir atributos del modelo:
+
+```php
+use Illuminate\Database\Eloquent\Casts\Attribute;
+
+class User extends Model
+{
+    // Accessor: transforma al LEER
+    protected function fullName(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => "{$this->first_name} {$this->last_name}",
+        );
+    }
+
+    // Mutator: transforma al ESCRIBIR
+    protected function email(): Attribute
+    {
+        return Attribute::make(
+            set: fn (string $value) => strtolower($value),
+        );
+    }
+}
+
+// Uso
+$user->full_name;           // "John Doe" (computed)
+$user->email = 'JOE@MAIL.COM';  // Se guarda como "joe@mail.com"
+```
+
+### Attribute Casting
+
+```php
+class Post extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'published' => 'boolean',
+            'published_at' => 'datetime',
+            'metadata' => 'array',         // JSON ↔ Array automático
+            'settings' => AsCollection::class,
+        ];
+    }
+}
+```
+
+## Eloquent Collections
+
+Las colecciones de Eloquent extienden `Collection` con métodos poderosos:
+
+```php
+$posts = Post::all();
+
+// Métodos útiles
+$posts->pluck('title');                    // Solo títulos
+$posts->where('published', true);          // Filtrar en memoria
+$posts->sortByDesc('created_at');          // Ordenar
+$posts->groupBy('category_id');            // Agrupar
+$posts->map(fn ($post) => $post->title);   // Transformar
+$posts->filter(fn ($post) => $post->published);
+$posts->first();                            // Primer elemento
+$posts->count();                            // Cantidad
+$posts->isEmpty();                          // ¿Vacía?
+$posts->sum('views');                       // Sumar campo
+$posts->avg('rating');                      // Promedio
+
+// Encadenar
+$result = Post::all()
+    ->where('published', true)
+    ->sortByDesc('created_at')
+    ->take(5)
+    ->pluck('title');
+```
+
+## Soft Deletes
+
+En lugar de eliminar registros permanentemente, los marca como eliminados:
+
+```php
+// Migración
+$table->softDeletes();  // Agrega columna deleted_at
+
+// Modelo
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Post extends Model
+{
+    use SoftDeletes;
+}
+
+// Uso
+$post->delete();          // Soft delete (set deleted_at)
+$post->trashed();         // ¿Está eliminado?
+$post->restore();         // Restaurar
+$post->forceDelete();     // Eliminar permanentemente
+
+// Queries
+Post::all();                    // Solo NO eliminados
+Post::withTrashed()->get();     // Todos incluidos eliminados
+Post::onlyTrashed()->get();     // Solo eliminados
+```
+
+## 🎯 Reto
+
+1. Crea factories para User, Post, Category y Comment con estados
+2. Crea un seeder que genere datos realistas para desarrollo
+3. Implementa 3 query scopes útiles en el modelo Post
+4. Agrega soft deletes al modelo Post con vista de "papelera"
+5. Implementa una relación polimórfica para comentarios
+
+## Recursos
+
+- [Documentación: Seeding](https://laravel.com/docs/seeding)
+- [Documentación: Eloquent Factories](https://laravel.com/docs/eloquent-factories)
+- [Documentación: Query Scopes](https://laravel.com/docs/eloquent#query-scopes)
+- [Documentación: Soft Deleting](https://laravel.com/docs/eloquent#soft-deleting)

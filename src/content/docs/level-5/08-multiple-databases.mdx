@@ -1,0 +1,73 @@
+---
+title: "Multiples Bases de Datos"
+description: "Read/Write separation, multi-tenancy y conexiones multiples"
+---
+
+# Multiples Bases de Datos
+
+## Conexiones Multiples
+
+```php
+// config/database.php
+'connections' => [
+    'mysql_read' => [
+        'driver' => 'mysql',
+        'host' => env('DB_READ_HOST'),
+        // ...
+    ],
+    'mysql_write' => [
+        'driver' => 'mysql',
+        'host' => env('DB_WRITE_HOST'),
+        // ...
+    ],
+    'analytics' => [
+        'driver' => 'mysql',
+        'host' => env('DB_ANALYTICS_HOST'),
+        'database' => env('DB_ANALYTICS_DATABASE'),
+    ],
+],
+```
+
+## Read/Write Separation
+
+```php
+// config/database.php — Laravel lo maneja automaticamente
+'mysql' => [
+    'read' => [
+        'host' => ['192.168.1.1', '192.168.1.2'],
+    ],
+    'write' => [
+        'host' => ['196.168.1.3'],
+    ],
+    // ... resto de config
+],
+
+// Laravel envia SELECTs a read, INSERT/UPDATE/DELETE a write
+```
+
+## Multi-Tenancy
+
+```php
+// Modelo que usa otra conexion
+class Analytics extends Model
+{
+    protected $connection = 'analytics';
+}
+
+// O cambiar en runtime
+$tenant = Tenant::find($tenantId);
+config(['database.connections.tenant.database' => $tenant->database]);
+DB::purge('tenant');
+DB::reconnect('tenant');
+```
+
+## Reto
+
+1. Configura read/write separation en tu entorno local
+2. Crea un modelo que se conecte a una BD secundaria
+3. Investiga paquetes de multi-tenancy (stancl/tenancy)
+
+## Recursos
+
+- [Documentacion: Multiple DB Connections](https://laravel.com/docs/database#using-multiple-database-connections)
+- [Stancl Tenancy](https://tenancyforlaravel.com)

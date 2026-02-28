@@ -1,0 +1,96 @@
+---
+title: "Laravel API + Frontend SPA"
+description: "Separar backend API de frontend SPA con Vue o React"
+---
+
+# Laravel API + Frontend SPA Separado
+
+## ¿Cuándo Separar?
+
+| Monolito con Inertia | API + SPA Separada |
+|----------------------|-------------------|
+| Un solo repositorio | Dos repositorios |
+| Deploy unificado | Deploy independiente |
+| Solo web | Web + mobile + third-party |
+| Más simple | Más flexible |
+
+## Backend: API Laravel
+
+```php
+// routes/api.php
+Route::prefix('v1')->group(function () {
+    // Públicas
+    Route::get('/posts', [PostController::class, 'index']);
+    Route::get('/posts/{post}', [PostController::class, 'show']);
+
+    // Auth
+    Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::post('/auth/register', [AuthController::class, 'register']);
+
+    // Protegidas
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/user', fn (Request $request) => new UserResource($request->user()));
+        Route::post('/auth/logout', [AuthController::class, 'logout']);
+        Route::apiResource('posts', PostController::class)->except(['index', 'show']);
+    });
+});
+```
+
+### CORS Configuration
+
+```php
+// config/cors.php
+return [
+    'paths' => ['api/*'],
+    'allowed_origins' => [env('FRONTEND_URL', 'http://localhost:3000')],
+    'allowed_methods' => ['*'],
+    'allowed_headers' => ['*'],
+    'supports_credentials' => true,
+];
+```
+
+## Frontend: SPA con Vue o React
+
+```javascript
+// api/client.js (ejemplo con Axios)
+import axios from 'axios'
+
+const api = axios.create({
+    baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1',
+    headers: { 'Accept': 'application/json' },
+})
+
+// Interceptor para token
+api.interceptors.request.use((config) => {
+    const token = localStorage.getItem('token')
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+})
+
+// Interceptor para errores
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response?.status === 401) {
+            localStorage.removeItem('token')
+            window.location.href = '/login'
+        }
+        return Promise.reject(error)
+    }
+)
+
+export default api
+```
+
+## 🎯 Reto
+
+1. Crea una API Laravel con autenticación Sanctum
+2. Construye un frontend SPA separado (Vue o React) que consuma la API
+3. Implementa manejo de tokens con refresh
+4. Configura CORS correctamente
+
+## Recursos
+
+- [Documentación: Sanctum SPA Authentication](https://laravel.com/docs/sanctum#spa-authentication)
